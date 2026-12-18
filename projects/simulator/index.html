@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Air Camera 7.0</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+    margin:0;
+    overflow:hidden;
+    background:#06101f;
+    font-family:Arial,sans-serif;
+}
+
+#game{
+    position:fixed;
+    inset:0;
+}
+
+canvas{
+    display:block;
+}
+
+#camera{
+    position:fixed;
+    right:15px;
+    bottom:15px;
+    width:240px;
+    height:180px;
+    object-fit:cover;
+    border:3px solid #fff;
+    border-radius:16px;
+    z-index:20;
+    transform:scaleX(-1);
+}
+
+#poseCanvas{
+    position:fixed;
+    right:15px;
+    bottom:15px;
+    width:240px;
+    height:180px;
+    z-index:21;
+    pointer-events:none;
+    transform:scaleX(-1);
+}
+
+#hud{
+    position:fixed;
+    top:15px;
+    left:15px;
+    color:white;
+    font-size:17px;
+    line-height:1.55;
+    z-index:30;
+    text-shadow:0 2px 5px #000;
+}
+
+#status{
+    font-size:13px;
+}
+
+.topButton{
+    position:fixed;
+    top:15px;
+    z-index:40;
+    border:0;
+    border-radius:12px;
+    padding:10px 15px;
+    background:rgba(5,15,30,.8);
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+#viewButton{right:125px}
+#pauseButton{right:15px}
+
+.menu{
+    position:fixed;
+    inset:0;
+    display:none;
+    justify-content:center;
+    align-items:center;
+    z-index:100;
+    background:
+        radial-gradient(
+            circle at center,
+            rgba(20,110,200,.35),
+            rgba(0,0,0,.9)
+        );
+}
+
+#mainMenu{
+    display:flex;
+}
+
+.panel{
+    width:min(600px,94vw);
+    max-height:92vh;
+    overflow:auto;
+    padding:30px;
+    border-radius:28px;
+    text-align:center;
+    color:white;
+    background:rgba(8,18,35,.94);
+    border:1px solid rgba(255,255,255,.18);
+    box-shadow:0 20px 70px rgba(0,0,0,.6);
+}
+
+.logo{
+    font-size:48px;
+    font-weight:900;
+    margin-bottom:5px;
+}
+
+.subtitle{
+    color:#9bcaff;
+    margin-bottom:25px;
+}
+
+.bigButton{
+    width:90%;
+    padding:15px;
+    margin:7px;
+    border:0;
+    border-radius:15px;
+    font-size:18px;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+.start{
+    background:#22c55e;
+    color:white;
+}
+
+.blue{
+    background:#1683e8;
+    color:white;
+}
+
+.dark{
+    background:#263449;
+    color:white;
+}
+
+.gold{
+    background:#eab308;
+    color:#211700;
+}
+
+.levelGrid{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:12px;
+    margin:20px 0;
+}
+
+.levelCard{
+    padding:18px;
+    border-radius:18px;
+    background:rgba(255,255,255,.07);
+    border:2px solid rgba(255,255,255,.1);
+    cursor:pointer;
+}
+
+.levelCard.unlocked{
+    border-color:#268cff;
+}
+
+.levelCard.completed{
+    border-color:#22c55e;
+}
+
+.levelCard.locked{
+    opacity:.45;
+    cursor:not-allowed;
+}
+
+.levelNumber{
+    font-size:30px;
+    font-weight:bold;
+}
+
+.shopGrid{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:10px;
+}
+
+.planeCard{
+    padding:12px;
+    border-radius:15px;
+    background:rgba(255,255,255,.07);
+    border:2px solid rgba(255,255,255,.1);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:6px;
+}
+
+.planeCard.selected{
+    border-color:#22c55e;
+}
+
+.planeEmoji{
+    font-size:45px;
+}
+
+.price{
+    color:#ffd52a;
+    font-weight:bold;
+}
+
+.smallButton{
+    border:0;
+    border-radius:10px;
+    padding:9px 14px;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+#creatorCredit{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:35;color:rgba(255,255,255,.82);font-size:13px;letter-spacing:.5px;text-shadow:0 2px 5px #000;pointer-events:none}
+
+#progressBox{
+    position:fixed;
+    top:15px;
+    left:50%;
+    transform:translateX(-50%);
+    width:240px;
+    height:13px;
+    border-radius:20px;
+    overflow:hidden;
+    background:rgba(0,0,0,.5);
+    z-index:35;
+}
+
+#progress{
+    width:0%;
+    height:100%;
+    background:#22c55e;
+}
+
+.finishText{
+    font-size:50px;
+    font-weight:900;
+}
+</style>
+</head>
+
+<body>
+<style id="three-mektep-nav-style">
+.three-mektep-home{position:fixed!important;top:12px!important;left:12px!important;z-index:2147483647!important;display:inline-flex!important;align-items:center!important;gap:8px!important;padding:9px 13px!important;border:1px solid rgba(255,255,255,.28)!important;border-radius:999px!important;background:rgba(8,15,32,.86)!important;color:#fff!important;font:700 12px/1.2 system-ui,sans-serif!important;letter-spacing:.02em!important;text-decoration:none!important;box-shadow:0 8px 28px rgba(0,0,0,.28)!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important}
+.three-mektep-home:hover{background:rgba(79,70,229,.95)!important;transform:translateY(-1px)}
+</style>
+<a class="three-mektep-home" href="../../index.html" aria-label="3-Мектеп басты бетіне қайту">← 3-Мектеп</a>
+
+
+<div id="game"></div>
+
+<video id="camera" autoplay muted playsinline></video>
+<canvas id="poseCanvas" width="640" height="480"></canvas>
+
+<div id="hud">
+    🏁 Деңгей: <span id="levelText">1</span><br>
+    💰 Монеталар: <span id="coins">10</span><br>
+    ✈️ Ұшақ: <span id="planeName">Бастапқы</span><br>
+    ⚡ Жылдамдық: <span id="speed">250</span><br>
+    📏 Биіктік: <span id="altitude">100</span><br>
+    🚀 Бустер: <span id="boostBar">—</span><br>
+    <span id="status">🔴 Камера қосылуда...</span>
+</div>
+
+<div id="creatorCredit">Creator: Болат Алдияр</div>
+<div id="progressBox">
+    <div id="progress"></div>
+</div>
+
+<button id="viewButton" class="topButton">
+    👁 Сыртқы көрініс
+</button>
+
+<button id="pauseButton" class="topButton" onclick="pauseGame()">
+    ⏸ Кідіріс
+</button>
+
+<!-- НЕГІЗГІ МӘЗІР -->
+<div id="mainMenu" class="menu">
+<div class="panel">
+<div class="logo">✈️ AIR CAMERA</div>
+<div class="subtitle">Ұш. Бағытта. Монета жина. Мәреге жет.</div>
+<p>💰 Монеталар: <b id="menuCoins">10</b></p>
+<button class="bigButton start" onclick="startSelectedLevel()">▶ ҰШУДЫ БАСТАУ</button>
+<button class="bigButton blue" onclick="openLevels()">🌍 ДЕҢГЕЙЛЕР</button>
+<button class="bigButton gold" onclick="openShop()">🛒 ДҮКЕН</button>
+<button class="bigButton dark" onclick="openHelp()">🎮 БАСҚАРУ</button>
+</div>
+</div>
+
+<!-- ДЕҢГЕЙЛЕР -->
+<div id="levelsMenu" class="menu">
+<div class="panel">
+<h1>🌍 ДЕҢГЕЙЛЕР</h1>
+<p>Деңгейді өтіп, келесісін аш.</p>
+<div id="levelGrid" class="levelGrid"></div>
+<button class="bigButton dark" onclick="mainMenu()">↩ Артқа</button>
+</div>
+</div>
+
+<!-- КІДІРІС -->
+<div id="pauseMenu" class="menu">
+<div class="panel">
+<h1>⏸ КІДІРІС</h1>
+<p>Деңгей <span id="pauseLevel">1</span></p>
+<button class="bigButton start" onclick="continueGame()">▶ ЖАЛҒАСТЫРУ</button>
+<button class="bigButton blue" onclick="restartGame()">🔄 ҚАЙТА БАСТАУ</button>
+<button class="bigButton gold" onclick="openShop()">🛒 ДҮКЕН</button>
+<button class="bigButton dark" onclick="mainMenu()">🏠 НЕГІЗГІ МӘЗІР</button>
+</div>
+</div>
+
+<!-- ДҮКЕН -->
+<div id="shopMenu" class="menu">
+<div class="panel">
+<h1>🛒 ДҮКЕН</h1>
+<p>💰 Монеталар: <b id="shopCoins">10</b></p>
+<div id="shopGrid" class="shopGrid"></div>
+<button class="bigButton dark" onclick="closeShop()">↩ Артқа</button>
+</div>
+</div>
+
+<!-- БАСҚАРУ -->
+<div id="helpMenu" class="menu">
+<div class="panel">
+<h1>🎮 БАСҚАРУ</h1>
+<p>↔️ <b>Денеңді қисат</b> — ұшақты бұр.</p>
+<p>⬆️ <b>Қолыңды көтер</b> — биіктік жина.</p>
+<p>⬇️ <b>Қолыңды түсір</b> — төменде.</p>
+<p>👋 <b>Қолыңды серме</b> — биіктікті басқару.</p>
+<p>🪙 Сары сақиналар — монеталар.</p>
+<p>🚀 Көгілдір сфералар — үдеткіштер.</p>
+<p>🏁 Мәреден ұшып өт — деңгей аяқталды.</p>
+<p>👁 Сыртқы көрініс — камера бүкіл ұшақты көрсетеді.</p>
+<button class="bigButton dark" onclick="closeHelp()">↩ Артқа</button>
+</div>
+</div>
+
+<!-- ҒАЛЫМ/ЖЕҢІС -->
+<div id="finishMenu" class="menu">
+<div class="panel">
+<div class="finishText">🏁</div>
+<h1>ДЕҢГЕЙ ӨТІЛДІ!</h1>
+<p id="finishMessage">Керемет ұшу!</p>
+<p>💰 Жиналған монеталар: <b id="finishCoins">0</b></p>
+<button id="nextLevelButton" class="bigButton start" onclick="nextLevel()">➡️ КЕЛЕСІ ДЕҢГЕЙ</button>
+<button class="bigButton dark" onclick="mainMenu()">🏠 НЕГІЗГІ МӘЗІР</button>
+</div>
+</div>
+
+<!-- GAME OVER -->
+<div id="gameOverMenu" class="menu">
+<div class="panel">
+<h1>💥 ҰШУ АЯҚТАЛДЫ</h1>
+<p>Кедергіге соғылдыңыз!</p>
+<button class="bigButton start" onclick="restartGame()">🔄 ҚАЙТА КӨРУ</button>
+<button class="bigButton dark" onclick="mainMenu()">🏠 НЕГІЗГІ МӘЗІР</button>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+
+<script>
+/* =====================================================
+   САҚТАУ
+===================================================== */
+let coinsCount = Number(localStorage.getItem("airCoins") || 10);
+let completedLevel = Number(localStorage.getItem("airCompletedLevel") || 0);
+let selectedLevel = Number(localStorage.getItem("airSelectedLevel") || 1);
+let ownedPlanes;
+
+try {
+    ownedPlanes = JSON.parse(localStorage.getItem("airOwnedPlanes") || '["starter"]');
+} catch {
+    ownedPlanes = ["starter"];
+}
+
+if (!ownedPlanes.includes("starter")) {
+    ownedPlanes.push("starter");
+}
+
+let selectedPlane = localStorage.getItem("airSelectedPlane") || "starter";
+
+/* =====================================================
+   ҰШАҚТАР
+===================================================== */
+const planes = [
+    { id: "starter", name: "Бастапқы", price: 0, emoji: "✈️", speed: 250, color: 0xe8edf2 },
+    { id: "swift", name: "Swift", price: 25, emoji: "🛩️", speed: 280, color: 0xe53935 },
+    { id: "falcon", name: "Falcon", price: 50, emoji: "✈️", speed: 310, color: 0x3498db },
+    { id: "eagle", name: "Eagle", price: 100, emoji: "🛫", speed: 350, color: 0xf1c40f },
+    { id: "phantom", name: "Phantom", price: 150, emoji: "🚀", speed: 400, color: 0x9b59b6 }
+];
+
+function getPlane() {
+    return planes.find(p => p.id === selectedPlane) || planes[0];
+}
+
+/* =====================================================
+   ДЕҢГЕЙЛЕР
+===================================================== */
+const levels = [
+    { id: 1, name: "Алғашқы ұшу", distance: 3500, difficulty: "⭐", reward: 15, obstacles: 8 },
+    { id: 2, name: "Аспан бағыты", distance: 5000, difficulty: "⭐⭐", reward: 20, obstacles: 14 },
+    { id: 3, name: "Қауіпті бұлттар", distance: 6500, difficulty: "⭐⭐⭐", reward: 30, obstacles: 20 },
+    { id: 4, name: "Дауылды жол", distance: 8000, difficulty: "⭐⭐⭐⭐", reward: 40, obstacles: 27 },
+    { id: 5, name: "Соңғы рейс", distance: 10000, difficulty: "⭐⭐⭐⭐⭐", reward: 60, obstacles: 35 }
+];
+
+let currentLevel = null;
+
+/* =====================================================
+   THREE.JS
+===================================================== */
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x65b9ff);
+scene.fog = new THREE.Fog(0x65b9ff, 700, 6500);
+
+const gameCamera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 15000);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.getElementById("game").appendChild(renderer.domElement);
+
+window.addEventListener('resize', () => {
+    gameCamera.aspect = window.innerWidth / window.innerHeight;
+    gameCamera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* =====================================================
+   ЖАРЫҚ & ҚОРШАҒАН ОРТА
+===================================================== */
+scene.add(new THREE.HemisphereLight(0xffffff, 0x496a80, 2));
+
+const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+sun.position.set(500, 1000, 500);
+scene.add(sun);
+const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(95,24,16), new THREE.MeshBasicMaterial({color:0xfff1c2}));
+sunDisc.position.set(-2600,2100,-6500); scene.add(sunDisc);
+
+const ocean = new THREE.Mesh(new THREE.PlaneGeometry(30000,30000), new THREE.MeshStandardMaterial({color:0x287fa2, roughness:.32, metalness:.12}));
+ocean.rotation.x = -Math.PI/2; ocean.position.y = -180; scene.add(ocean);
+const environment = new THREE.Group(); scene.add(environment);
+const landMaterials = [0x547b43,0x668b4b,0x7d9655,0x8b8d63].map(color => new THREE.MeshStandardMaterial({color,roughness:.95}));
+const rockMaterial = new THREE.MeshStandardMaterial({color:0x777a78,roughness:1});
+const islandMaterial = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,flatShading:true});
+for(let i=0;i<25;i++){
+  const z=-450-i*460;
+  for(const side of [-1,1]){
+    const cx=side*(1500+Math.random()*2100), cz=z+(Math.random()-.5)*320;
+    const radius=650+Math.random()*650, segments=40, rings=9;
+    const positions=[], colors=[], indices=[];
+    const beach=new THREE.Color(0xc9b77c), grass=new THREE.Color(0x507947), high=new THREE.Color(0x777a70);
+    positions.push(cx,-180,cz); colors.push(beach.r,beach.g,beach.b);
+    for(let ring=1;ring<=rings;ring++) for(let j=0;j<segments;j++){
+      const a=j/segments*Math.PI*2, wobble=1+.12*Math.sin(a*3+i)+.08*Math.cos(a*5-i);
+      const r=radius*ring/rings*wobble, nx=Math.cos(a), nz=Math.sin(a);
+      const ridge=Math.max(0,1-ring/rings), h=-180+ridge*(130+Math.max(0,Math.sin(a*2+i))*110)+Math.sin(a*7+i+j*.4)*9;
+      positions.push(cx+nx*r,h,cz+nz*r);
+      const col=h < -115 ? beach.clone().lerp(grass,.3) : h < 20 ? grass.clone() : grass.clone().lerp(high,Math.min(.8,(h-20)/220));
+      colors.push(col.r,col.g,col.b);
+    }
+    for(let j=0;j<segments;j++) indices.push(0,1+(j+1)%segments,1+j);
+    for(let ring=0;ring<rings-1;ring++) for(let j=0;j<segments;j++){
+      const a=1+ring*segments+j, b=1+ring*segments+(j+1)%segments, c=a+segments, d=b+segments;
+      indices.push(a,b,c,b,d,c);
+    }
+    const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3)); geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3)); geo.setIndex(indices); geo.computeVertexNormals();
+    environment.add(new THREE.Mesh(geo,islandMaterial));
+    if(i%3===0){
+      const peak=new THREE.Mesh(new THREE.ConeGeometry(170+Math.random()*150,220+Math.random()*220,9),rockMaterial);
+      peak.position.set(cx+(Math.random()-.5)*radius*.45,-40,cz+(Math.random()-.5)*radius*.45); environment.add(peak);
+    }
+  }
+}
+const clouds=[];
+const cloudMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,transparent:true,opacity:.88});
+for(let i=0;i<28;i++){const cloud=new THREE.Group(), size=35+Math.random()*55; for(let j=0;j<5;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(size*(.65+Math.random()*.55),12,10),cloudMaterial);puff.position.set((j-2)*size*.65,Math.random()*size*.3,(Math.random()-.5)*size*.5);puff.scale.y=.55;cloud.add(puff);} cloud.position.set((Math.random()-.5)*4200,650+Math.random()*900,-250-Math.random()*11500); environment.add(cloud); clouds.push(cloud);}
+
+/* =====================================================
+   ОБЪЕКТІЛЕР
+===================================================== */
+let coinObjects = [];
+let boosterObjects = [];
+let obstacleObjects = [];
+let finishGate = null;
+
+function clearLevelObjects() {
+    coinObjects.forEach(x => scene.remove(x));
+    boosterObjects.forEach(x => scene.remove(x));
+    obstacleObjects.forEach(x => scene.remove(x));
+    if (finishGate) {
+        scene.remove(finishGate);
+        finishGate = null;
+    }
+    coinObjects = [];
+    boosterObjects = [];
+    obstacleObjects = [];
+}
+
+function createCoins() {
+    for (let i = 0; i < 35; i++) {
+        const coin = new THREE.Mesh(
+            new THREE.TorusGeometry(12, 4, 12, 24),
+            new THREE.MeshStandardMaterial({ color: 0xffd21f, emissive: 0x664400 })
+        );
+        coin.position.set(
+            (Math.random() - 0.5) * 1600,
+            80 + Math.random() * 700,
+            -400 - Math.random() * currentLevel.distance
+        );
+        scene.add(coin);
+        coinObjects.push(coin);
+    }
+}
+
+function createBoosters() {
+    for (let i = 0; i < 8; i++) {
+        const booster = new THREE.Mesh(
+            new THREE.SphereGeometry(18, 16, 16),
+            new THREE.MeshStandardMaterial({ color: 0x00ffff, emissive: 0x008888 })
+        );
+        booster.position.set(
+            (Math.random() - 0.5) * 1600,
+            120 + Math.random() * 650,
+            -700 - Math.random() * currentLevel.distance
+        );
+        scene.add(booster);
+        boosterObjects.push(booster);
+    }
+}
+
+function createObstacles() {
+    for (let i = 0; i < currentLevel.obstacles; i++) {
+        const hazard = new THREE.Group();
+        const hue = Math.random() < .5 ? 0xe34b39 : 0xf0a52f;
+        const balloonMat = new THREE.MeshStandardMaterial({ color:hue, roughness:.72, metalness:.05 });
+        const seamMat = new THREE.MeshStandardMaterial({ color:0xf4e8cf, roughness:.82 });
+        const balloon = new THREE.Mesh(new THREE.SphereGeometry(62,18,16), balloonMat);
+        balloon.scale.set(.82,1.12,.82); balloon.position.y=48; hazard.add(balloon);
+        // Panels and ropes make each balloon readable as a real airborne obstacle.
+        for(let j=0;j<8;j++){
+            const seam=new THREE.Mesh(new THREE.TorusGeometry(58-j*2.3,1.4,5,32),seamMat);
+            seam.position.y=48+(j-3.5)*10; seam.scale.set(.82,.55,.82); hazard.add(seam);
+        }
+        const basket=new THREE.Mesh(new THREE.BoxGeometry(26,22,26),new THREE.MeshStandardMaterial({color:0x76502d,roughness:1}));
+        basket.position.y=-55; hazard.add(basket);
+        const ropeMat=new THREE.MeshStandardMaterial({color:0x59462f});
+        for(const x of [-10,10]) for(const z of [-10,10]){
+            const rope=new THREE.Mesh(new THREE.CylinderGeometry(1,1,42,6),ropeMat);
+            rope.position.set(x,-23,z); hazard.add(rope);
+        }
+        hazard.position.set((Math.random()-.5)*1700,180+Math.random()*620,-500-Math.random()*currentLevel.distance);
+        hazard.userData.hitRadius=95;
+        scene.add(hazard); obstacleObjects.push(hazard);
+    }
+}
+
+function createFinish() {
+    finishGate = new THREE.Group();
+    const material = new THREE.MeshStandardMaterial({ color: 0x22ff66, emissive: 0x075c20 });
+
+    const left = new THREE.Mesh(new THREE.BoxGeometry(25, 450, 25), material);
+    left.position.x = -250;
+    finishGate.add(left);
+
+    const right = new THREE.Mesh(new THREE.BoxGeometry(25, 450, 25), material);
+    right.position.x = 250;
+    finishGate.add(right);
+
+    const top = new THREE.Mesh(new THREE.BoxGeometry(525, 25, 25), material);
+    top.position.y = 225;
+    finishGate.add(top);
+
+    const bottom = new THREE.Mesh(new THREE.BoxGeometry(525, 25, 25), material);
+    bottom.position.y = -225;
+    finishGate.add(bottom);
+
+    const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(235, 12, 16, 48),
+        new THREE.MeshStandardMaterial({ color: 0xffff44, emissive: 0x665500 })
+    );
+    ring.rotation.y = Math.PI / 2;
+    finishGate.add(ring);
+
+    finishGate.position.set(0, 400, -currentLevel.distance);
+    scene.add(finishGate);
+}
+
+/* =====================================================
+   ҰШАҚ
+===================================================== */
+let airplane = null;
+let detailedPlane = null;
+import("https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js").then(({GLTFLoader}) => { const planeLoader = new GLTFLoader(); planeLoader.load("https://cdn.mint.gg/owned-artifacts/0f648169fe0d439904d9f4ad13e7a553310b2055d0eecc1f6982ec07869f8c6c", gltf => { detailedPlane = gltf.scene; if (airplane) createAirplane(); }, undefined, err => console.warn("Plane model unavailable; using built-in model.", err)); }).catch(err => console.warn("GLTF loader unavailable; using built-in model.", err));
+
+function createAirplane() {
+    if (airplane) scene.remove(airplane);
+
+    airplane = new THREE.Group();
+    const p = getPlane();
+
+    const bodyMaterial = new THREE.MeshStandardMaterial({ color: p.color, metalness: 0.4, roughness: 0.3 });
+    const darkMaterial = new THREE.MeshStandardMaterial({ color: 0x17364d, metalness: 0.2, roughness: 0.2 });
+
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(12, 15, 110, 24), bodyMaterial);
+    body.rotation.x = Math.PI / 2;
+    airplane.add(body);
+
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(15, 38, 24), bodyMaterial);
+    nose.rotation.x = -Math.PI / 2;
+    nose.position.z = -74;
+    airplane.add(nose);
+
+    const wings = new THREE.Mesh(new THREE.BoxGeometry(210, 5, 48), bodyMaterial);
+    wings.position.z = 5;
+    airplane.add(wings);
+
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(75, 4, 28), bodyMaterial);
+    tail.position.z = 48;
+    airplane.add(tail);
+
+    const vertical = new THREE.Mesh(new THREE.BoxGeometry(5, 45, 42), bodyMaterial);
+    vertical.position.set(0, 25, 43);
+    airplane.add(vertical);
+
+    const cockpit = new THREE.Mesh(new THREE.SphereGeometry(16, 20, 12), darkMaterial);
+    cockpit.scale.set(1.35, 0.65, 1.5);
+    cockpit.position.set(0, 14, -20);
+    airplane.add(cockpit);
+
+    for (const x of [-65, 65]) {
+        const engine = new THREE.Mesh(new THREE.CylinderGeometry(8, 10, 35, 16), darkMaterial);
+        engine.rotation.x = Math.PI / 2;
+        engine.position.set(x, -5, 10);
+        airplane.add(engine);
+    }
+
+    if (detailedPlane) {
+        const model = detailedPlane.clone(true);
+        model.scale.setScalar(105);
+        model.rotation.y = Math.PI;
+        airplane.clear();
+        airplane.add(model);
+    }
+    airplane.position.set(planeX, planeY, planeZ);
+    scene.add(airplane);
+}
+
+/* =====================================================
+   ОРНАЛАСУ & КАМЕРА
+===================================================== */
+let planeX = 0;
+let planeY = 400;
+let planeZ = 0;
+let verticalVelocity = 0;
+let boostTimer = 0;
+let currentSpeed = 250;
+let thirdPerson = false;
+
+document.getElementById("viewButton").onclick = () => {
+    thirdPerson = !thirdPerson;
+    document.getElementById("viewButton").innerText = thirdPerson ? "👁 Кабина" : "👁 Сыртқы көрініс";
+};
+
+/* =====================================================
+   MEDIAPIPE POSE
+===================================================== */
+const video = document.getElementById("camera");
+const poseCanvas = document.getElementById("poseCanvas");
+const ctx = poseCanvas.getContext("2d");
+
+let neutralBodyX = null;
+let previousLeftY = null;
+let previousRightY = null;
+let turnInput = 0;
+let climbInput = 0;
+let smoothTurn = 0;
+
+const pose = new Pose({
+    locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}`
+});
+
+pose.setOptions({
+    modelComplexity: 0,
+    smoothLandmarks: true,
+    minDetectionConfidence: 0.35,
+    minTrackingConfidence: 0.35
+});
+
+pose.onResults(results => {
+    ctx.clearRect(0, 0, 640, 480);
+
+    if (!results.poseLandmarks) {
+        document.getElementById("status").innerText = "🔴 Камера алдында тұрыңыз";
+        return;
+    }
+
+    document.getElementById("status").innerText = "🟢 Камера сізді көріп тұр";
+    const lm = results.poseLandmarks;
+    const ls = lm[11], rs = lm[12], lw = lm[15], rw = lm[16];
+
+    if (!ls || !rs || !lw || !rw) return;
+
+    [ls, rs, lw, rw].forEach(p => {
+        ctx.beginPath();
+        ctx.arc(p.x * 640, p.y * 480, 9, 0, Math.PI * 2);
+        ctx.fillStyle = "#00ff55";
+        ctx.fill();
+    });
+
+    ctx.beginPath();
+    ctx.moveTo(ls.x * 640, ls.y * 480);
+    ctx.lineTo(lw.x * 640, lw.y * 480);
+    ctx.moveTo(rs.x * 640, rs.y * 480);
+    ctx.lineTo(rw.x * 640, rw.y * 480);
+    ctx.strokeStyle = "#00ff55";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    /* БҰРЫЛУ */
+    const bodyX = (ls.x + rs.x) / 2;
+    if (neutralBodyX === null) neutralBodyX = bodyX;
+    const offset = bodyX - neutralBodyX;
+    let wantedTurn = Math.max(-1, Math.min(1, offset * 10));
+    smoothTurn += (wantedTurn - smoothTurn) * 0.18;
+    turnInput = smoothTurn;
+
+    /* БИІКТІК */
+    const shoulderY = (ls.y + rs.y) / 2;
+    const relative = ((shoulderY - lw.y) + (shoulderY - rw.y)) / 2;
+
+    if (relative > 0.15) {
+        climbInput += (0.8 - climbInput) * 0.18;
+    } else if (relative < -0.12) {
+        climbInput += (-0.8 - climbInput) * 0.18;
+    } else {
+        climbInput += (0 - climbInput) * 0.08;
+    }
+
+    /* СЕРМЕУ */
+    if (previousLeftY !== null && previousRightY !== null) {
+        const wave = ((previousLeftY - lw.y) + (previousRightY - rw.y)) / 2;
+        climbInput += wave * 100;
+        climbInput = Math.max(-1, Math.min(1, climbInput));
+    }
+
+    previousLeftY = lw.y;
+    previousRightY = rw.y;
+});
+
+const mediaCamera = new Camera(video, {
+    onFrame: async () => {
+        try {
+            await pose.send({ image: video });
+        } catch (e) {
+            console.log("Pose error:", e);
+        }
+    },
+    width: 640,
+    height: 480
+});
+mediaCamera.start();
+
+/* =====================================================
+   ОЙЫН ЛОГИКАСЫ & ЖАҢАРТУ
+===================================================== */
+let playing = false;
+let paused = false;
+let lastTime = performance.now();
+
+function updateGame(dt) {
+    if (!playing || paused || !currentLevel) return;
+
+    const p = getPlane();
+    currentSpeed = boostTimer > 0 ? p.speed * 2 : p.speed;
+    if (boostTimer > 0) boostTimer -= dt;
+
+    planeX += turnInput * 500 * dt;
+    verticalVelocity += climbInput * 500 * dt;
+    verticalVelocity *= 0.88;
+    planeY += verticalVelocity * dt;
+
+    planeX = Math.max(-1000, Math.min(1000, planeX));
+    planeY = Math.max(20, Math.min(1050, planeY));
+    planeZ -= currentSpeed * dt;
+
+    if (airplane) {
+        airplane.position.set(planeX, planeY, planeZ);
+        airplane.rotation.z = -turnInput * 0.35;
+        airplane.rotation.x = climbInput * 0.12;
+    }
+
+    /* КАМЕРА */
+    if (!thirdPerson) {
+        gameCamera.position.set(planeX, planeY + 15, planeZ - 28);
+        gameCamera.rotation.order = "YXZ";
+        gameCamera.rotation.y = turnInput * 0.08;
+        gameCamera.rotation.x = -climbInput * 0.05;
+        gameCamera.rotation.z = -turnInput * 0.08;
+    } else {
+        const targetX = planeX - turnInput * 80;
+        const targetY = planeY + 120;
+        const targetZ = planeZ + 420;
+
+        gameCamera.position.x += (targetX - gameCamera.position.x) * 0.08;
+        gameCamera.position.y += (targetY - gameCamera.position.y) * 0.08;
+        gameCamera.position.z += (targetZ - gameCamera.position.z) * 0.08;
+        gameCamera.lookAt(planeX, planeY, planeZ - 20);
+    }
+
+    /* МОНЕТАЛАР */
+    for (const coin of coinObjects) {
+        coin.rotation.y += dt * 5;
+        if (Math.abs(coin.position.x - planeX) < 50 &&
+            Math.abs(coin.position.y - planeY) < 50 &&
+            Math.abs(coin.position.z - planeZ) < 70) {
+            coinsCount++;
+            localStorage.setItem("airCoins", coinsCount);
+            coin.position.z = -100000;
+        }
+    }
+
+    /* БУСТЕРЛЕР */
+    for (const booster of boosterObjects) {
+        booster.rotation.y += dt * 4;
+        if (Math.abs(booster.position.x - planeX) < 55 &&
+            Math.abs(booster.position.y - planeY) < 55 &&
+            Math.abs(booster.position.z - planeZ) < 75) {
+            boostTimer = 5;
+            booster.position.z = -100000;
+        }
+    }
+
+    /* КЕДЕРГІЛЕР */
+    for (const obstacle of obstacleObjects) {
+        if (Math.abs(obstacle.position.x - planeX) < (obstacle.userData.hitRadius || 70) &&
+            Math.abs(obstacle.position.y - planeY) < (obstacle.userData.hitRadius || 130) &&
+            Math.abs(obstacle.position.z - planeZ) < 75) {
+            gameOver();
+            return;
+        }
+    }
+
+    /* МӘРЕ */
+    if (planeZ <= -currentLevel.distance) {
+        finishLevel();
+        return;
+    }
+
+    /* HUD ЖӘНЕ ПРОГРЕСС */
+    const progress = Math.max(0, Math.min(100, (-planeZ / currentLevel.distance) * 100));
+    document.getElementById("progress").style.width = progress + "%";
+    updateHUD();
+}
+
+function updateHUD() {
+    document.getElementById("coins").innerText = coinsCount;
+    document.getElementById("planeName").innerText = getPlane().name;
+    document.getElementById("speed").innerText = Math.round(currentSpeed);
+    document.getElementById("altitude").innerText = Math.round(planeY);
+    document.getElementById("boostBar").innerText = boostTimer > 0 ? `${Math.ceil(boostTimer)}с 🚀` : "—";
+}
+
+function gameLoop(now) {
+    const dt = Math.min((now - lastTime) / 1000, 0.1);
+    lastTime = now;
+
+    updateGame(dt);
+    if (playing && !paused) clouds.forEach((cloud, i) => { cloud.position.x += Math.sin(now * 0.00012 + i) * dt * 5; });
+    renderer.render(scene, gameCamera);
+    requestAnimationFrame(gameLoop);
+}
+requestAnimationFrame(gameLoop);
+
+/* =====================================================
+   МӘЗІРДІ БАСҚАРУ ЖӘНЕ ОЙЫН
+===================================================== */
+function hideMenus() {
+    document.querySelectorAll(".menu").forEach(m => m.style.display = "none");
+}
+
+function mainMenu() {
+    playing = false;
+    paused = false;
+    hideMenus();
+    document.getElementById("menuCoins").innerText = coinsCount;
+    document.getElementById("mainMenu").style.display = "flex";
+}
+
+function startSelectedLevel() {
+    if (selectedLevel > completedLevel + 1) selectedLevel = completedLevel + 1;
+    startLevel(selectedLevel);
+}
+
+function startLevel(id) {
+    currentLevel = levels[id - 1];
+    if (!currentLevel) return;
+
+    hideMenus();
+    playing = true;
+    paused = false;
+
+    resetLevel();
+    document.getElementById("levelText").innerText = currentLevel.id;
+    document.getElementById("pauseLevel").innerText = currentLevel.id;
+}
+
+function resetLevel() {
+    clearLevelObjects();
+    planeX = 0;
+    planeY = 400;
+    planeZ = 0;
+    verticalVelocity = 0;
+    boostTimer = 0;
+    currentSpeed = getPlane().speed;
+    neutralBodyX = null;
+    previousLeftY = null;
+    previousRightY = null;
+
+    createAirplane();
+    createCoins();
+    createBoosters();
+    createObstacles();
+    createFinish();
+    updateHUD();
+}
+
+function pauseGame() {
+    if (!playing) return;
+    paused = true;
+    document.getElementById("pauseMenu").style.display = "flex";
+}
+
+function continueGame() {
+    paused = false;
+    hideMenus();
+}
+
+function restartGame() {
+    startLevel(currentLevel.id);
+}
+
+function gameOver() {
+    playing = false;
+    document.getElementById("gameOverMenu").style.display = "flex";
+}
+
+function finishLevel() {
+    if (!playing) return;
+    playing = false;
+
+    const reward = currentLevel.reward;
+    coinsCount += reward;
+
+    if (currentLevel.id > completedLevel) {
+        completedLevel = currentLevel.id;
+        localStorage.setItem("airCompletedLevel", completedLevel);
+    }
+    localStorage.setItem("airCoins", coinsCount);
+
+    document.getElementById("finishCoins").innerText = reward;
+    document.getElementById("finishMessage").innerText = `${currentLevel.id}-деңгей өтілді! +${reward} монета`;
+
+    document.getElementById("nextLevelButton").style.display = (currentLevel.id >= levels.length) ? "none" : "block";
+    document.getElementById("finishMenu").style.display = "flex";
+    updateHUD();
+}
+
+function nextLevel() {
+    if (currentLevel.id >= levels.length) {
+        mainMenu();
+        return;
+    }
+    selectedLevel = currentLevel.id + 1;
+    localStorage.setItem("airSelectedLevel", selectedLevel);
+    startLevel(selectedLevel);
+}
+
+function openLevels() {
+    hideMenus();
+    const grid = document.getElementById("levelGrid");
+    grid.innerHTML = "";
+
+    levels.forEach(lvl => {
+        const isUnlocked = lvl.id <= completedLevel + 1;
+        const isCompleted = lvl.id <= completedLevel;
+
+        const card = document.createElement("div");
+        card.className = `levelCard ${isCompleted ? 'completed' : isUnlocked ? 'unlocked' : 'locked'}`;
+        card.innerHTML = `
+            <div class="levelNumber">${lvl.id}</div>
+            <div>${lvl.name}</div>
+            <div>Күрделілігі: ${lvl.difficulty}</div>
+        `;
+        if (isUnlocked) {
+            card.onclick = () => {
+                selectedLevel = lvl.id;
+                localStorage.setItem("airSelectedLevel", selectedLevel);
+                startLevel(lvl.id);
+            };
+        }
+        grid.appendChild(card);
+    });
+
+    document.getElementById("levelsMenu").style.display = "flex";
+}
+
+function openShop() {
+    hideMenus();
+    document.getElementById("shopCoins").innerText = coinsCount;
+    const grid = document.getElementById("shopGrid");
+    grid.innerHTML = "";
+
+    planes.forEach(p => {
+        const isOwned = ownedPlanes.includes(p.id);
+        const isSelected = selectedPlane === p.id;
+
+        const card = document.createElement("div");
+        card.className = `planeCard ${isSelected ? 'selected' : ''}`;
+        card.innerHTML = `
+            <div class="planeEmoji">${p.emoji}</div>
+            <div><b>${p.name}</b></div>
+            <div>Жылдамдық: ${p.speed}</div>
+            ${isOwned ? '' : `<div class="price">💰 ${p.price}</div>`}
+        `;
+
+        const btn = document.createElement("button");
+        btn.className = "smallButton " + (isSelected ? "dark" : isOwned ? "start" : "gold");
+
+        if (isSelected) {
+            btn.innerText = "Тандалған";
+            btn.disabled = true;
+        } else if (isOwned) {
+            btn.innerText = "Таңдау";
+            btn.onclick = () => {
+                selectedPlane = p.id;
+                localStorage.setItem("airSelectedPlane", selectedPlane);
+                openShop();
+            };
+        } else {
+            btn.innerText = "Satyp alu";
+            btn.onclick = () => {
+                if (coinsCount >= p.price) {
+                    coinsCount -= p.price;
+                    ownedPlanes.push(p.id);
+                    selectedPlane = p.id;
+                    localStorage.setItem("airCoins", coinsCount);
+                    localStorage.setItem("airOwnedPlanes", JSON.stringify(ownedPlanes));
+                    localStorage.setItem("airSelectedPlane", selectedPlane);
+                    openShop();
+                } else {
+                    alert("Монеталар жеткіліксіз!");
+                }
+            };
+        }
+
+        card.appendChild(btn);
+        grid.appendChild(card);
+    });
+
+    document.getElementById("shopMenu").style.display = "flex";
+}
+
+function closeShop() {
+    if (playing) {
+        document.getElementById("pauseMenu").style.display = "flex";
+    } else {
+        mainMenu();
+    }
+}
+
+function openHelp() {
+    hideMenus();
+    document.getElementById("helpMenu").style.display = "flex";
+}
+
+function closeHelp() {
+    mainMenu();
+}
+
+// Бастапқы экранды жүктеу
+mainMenu();
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+

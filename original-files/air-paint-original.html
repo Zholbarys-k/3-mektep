@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <base target="_top">
+    <title>Air Paint 3D — Болат Алдияр</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts & FontAwesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- MediaPipe Hands & Camera Utils -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+    <style>
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: #0d0f17;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+
+        /* Glassmorphism & Neon UI Styling */
+        .neon-card {
+            background: rgba(22, 27, 46, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        .neon-btn {
+            transition: all 0.2s ease-in-out;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .neon-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.5);
+        }
+
+        .neon-btn:active {
+            transform: translateY(0);
+        }
+
+        .active-tool {
+            border-color: #6366f1 !important;
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.6) !important;
+            background: rgba(99, 102, 241, 0.2) !important;
+        }
+
+        /* Mirror video & canvases for natural interaction */
+        .mirror-x {
+            transform: scaleX(-1);
+        }
+
+        /* Animated launch screen */
+        #splashScreen {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background:
+                radial-gradient(circle at 18% 20%, rgba(99,102,241,.24), transparent 34%),
+                radial-gradient(circle at 82% 78%, rgba(217,70,239,.18), transparent 32%),
+                linear-gradient(135deg, #070914 0%, #11152a 52%, #080b16 100%);
+            opacity: 1;
+            visibility: visible;
+            transition: opacity .75s ease, visibility .75s ease;
+        }
+        #splashScreen.splash-hide {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .splash-grid {
+            position: absolute;
+            inset: -50%;
+            opacity: .18;
+            background-image: linear-gradient(rgba(148,163,184,.22) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(148,163,184,.22) 1px, transparent 1px);
+            background-size: 48px 48px;
+            transform: perspective(500px) rotateX(58deg) scale(1.5);
+            animation: grid-drift 12s linear infinite;
+        }
+        .splash-orbit {
+            position: absolute;
+            width: 250px;
+            height: 250px;
+            border: 1px solid rgba(129,140,248,.34);
+            border-radius: 50%;
+            box-shadow: 0 0 55px rgba(99,102,241,.15), inset 0 0 45px rgba(168,85,247,.08);
+            animation: orbit-spin 9s linear infinite;
+        }
+        .splash-orbit::before,
+        .splash-orbit::after {
+            content: '';
+            position: absolute;
+            border: 1px solid rgba(217,70,239,.28);
+            border-radius: 50%;
+            inset: 22px;
+        }
+        .splash-orbit::after {
+            inset: 48px;
+            border-color: rgba(56,189,248,.28);
+            animation: orbit-spin 5s linear infinite reverse;
+        }
+        .splash-content {
+            position: relative;
+            z-index: 1;
+            width: min(90vw, 520px);
+            text-align: center;
+            animation: splash-rise .9s cubic-bezier(.2,.8,.2,1) both;
+        }
+        .splash-logo {
+            width: 86px;
+            height: 86px;
+            margin: 0 auto 25px;
+            display: grid;
+            place-items: center;
+            border: 1px solid rgba(255,255,255,.22);
+            border-radius: 26px;
+            color: #fff;
+            font-size: 35px;
+            background: linear-gradient(135deg, rgba(99,102,241,.95), rgba(192,38,211,.85));
+            box-shadow: 0 0 45px rgba(99,102,241,.38), 0 0 85px rgba(217,70,239,.16);
+            animation: logo-float 2.8s ease-in-out infinite;
+        }
+        .splash-kicker {
+            color: #a5b4fc;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: .42em;
+            text-transform: uppercase;
+        }
+        .splash-title {
+            margin-top: 10px;
+            font-size: clamp(30px, 7vw, 54px);
+            line-height: 1.05;
+            font-weight: 900;
+            letter-spacing: -.045em;
+            color: transparent;
+            background: linear-gradient(90deg, #fff, #a5b4fc 45%, #f0abfc 80%, #fff);
+            background-clip: text;
+            -webkit-background-clip: text;
+            background-size: 200% auto;
+            animation: title-shine 3s linear infinite;
+        }
+        .splash-subtitle {
+            margin-top: 13px;
+            color: #cbd5e1;
+            font-size: 13px;
+            letter-spacing: .08em;
+        }
+        .splash-progress {
+            width: min(72vw, 300px);
+            height: 5px;
+            margin: 30px auto 12px;
+            overflow: hidden;
+            border-radius: 99px;
+            background: rgba(148,163,184,.18);
+        }
+        .splash-progress > span {
+            display: block;
+            width: 0;
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, #6366f1, #d946ef, #38bdf8);
+            box-shadow: 0 0 18px rgba(168,85,247,.75);
+            animation: splash-load 2.65s ease forwards;
+        }
+        .splash-loading {
+            color: #94a3b8;
+            font-size: 10px;
+            letter-spacing: .22em;
+            text-transform: uppercase;
+            animation: text-pulse 1.3s ease-in-out infinite;
+        }
+        .splash-creator {
+            margin-top: 30px;
+            color: #94a3b8;
+            font-size: 11px;
+            letter-spacing: .13em;
+            text-transform: uppercase;
+        }
+        .splash-creator strong {
+            color: #e9d5ff;
+            font-weight: 800;
+        }
+        @keyframes splash-rise {
+            from { opacity: 0; transform: translateY(24px) scale(.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes logo-float {
+            0%, 100% { transform: translateY(0) rotate(-3deg); }
+            50% { transform: translateY(-9px) rotate(3deg); }
+        }
+        @keyframes title-shine { to { background-position: 200% center; } }
+        @keyframes splash-load { to { width: 100%; } }
+        @keyframes text-pulse { 50% { opacity: .45; } }
+        @keyframes orbit-spin { to { transform: rotate(360deg); } }
+        @keyframes grid-drift { to { transform: perspective(500px) rotateX(58deg) scale(1.5) translateY(48px); } }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+        }
+
+        /* Mobile camera compatibility */
+        .camera-source {
+            position: fixed !important;
+            width: 2px !important;
+            height: 2px !important;
+            left: -20px !important;
+            top: -20px !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+            display: block !important;
+        }
+        button, input, select { touch-action: manipulation; }
+        #cameraStage { touch-action: none; }
+        @media (max-width: 767px) {
+            body { padding: 8px !important; padding-bottom: max(12px, env(safe-area-inset-bottom)) !important; }
+            header { align-items: stretch !important; }
+            #modeFreeDraw, #modeTracing { padding-left: 10px !important; padding-right: 10px !important; }
+            #cameraStage { aspect-ratio: 3 / 4; min-height: 320px; width: 100%; }
+            #cameraStage[data-orientation="landscape"] { aspect-ratio: 16 / 9; min-height: 190px; }
+            #cameraStage { background: #020617; }
+            #cameraStage canvas { image-rendering: auto; }
+            #loadingOverlay p { line-height: 1.5; }
+            #startCameraBtn, #retryCameraBtn { min-height: 48px; font-size: 14px; }
+        }
+
+        /* True full-screen drawing workspace (keeps the entire camera frame visible). */
+        body.camera-fullscreen-active {
+            overflow: hidden !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            background: #020617 !important;
+        }
+        #cameraStage.camera-stage-fullscreen {
+            position: fixed !important;
+            inset: 0 !important;
+            z-index: 9999 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            height: 100dvh !important;
+            min-height: 0 !important;
+            max-width: none !important;
+            aspect-ratio: auto !important;
+            margin: 0 !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            background: #020617 !important;
+        }
+        #cameraStage.camera-stage-fullscreen #statusBanner {
+            top: max(12px, env(safe-area-inset-top)) !important;
+            left: max(12px, env(safe-area-inset-left)) !important;
+        }
+        #cameraStage.camera-stage-fullscreen #fullscreenBtn {
+            top: max(12px, env(safe-area-inset-top)) !important;
+            right: max(12px, env(safe-area-inset-right)) !important;
+        }
+        #cameraStage.camera-stage-fullscreen canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+        #fullscreenBtn { touch-action: manipulation; }
+
+        /* Camera orientation chooser lives outside the video so it never covers the hand. */
+        .camera-format-panel {
+            position: relative;
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            width: fit-content;
+            max-width: 100%;
+            margin: 0 0 10px auto;
+            padding: 7px 9px;
+            border: 1px solid rgba(148,163,184,.35);
+            border-radius: 14px;
+            background: rgba(7,12,25,.84);
+            color: #e2e8f0;
+            box-shadow: 0 8px 24px rgba(0,0,0,.24);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .camera-format-label {
+            flex: 0 0 auto;
+            color: #a5b4fc;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+        }
+        .camera-format-options { display: flex; gap: 5px; min-width: 0; }
+        .camera-format-btn {
+            min-height: 32px;
+            padding: 6px 10px;
+            border: 1px solid rgba(148,163,184,.22);
+            border-radius: 9px;
+            background: rgba(51,65,85,.72);
+            color: #cbd5e1;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+            transition: background .18s ease, border-color .18s ease, box-shadow .18s ease;
+        }
+        .camera-format-btn.active {
+            color: #fff;
+            border-color: #818cf8;
+            background: rgba(99,102,241,.35);
+            box-shadow: 0 0 12px rgba(99,102,241,.28);
+        }
+        .camera-format-btn:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
+        @media (max-width: 540px) {
+            .camera-format-panel { width: 100%; justify-content: center; gap: 6px; padding: 6px; margin-bottom: 8px; }
+            .camera-format-label { font-size: 9px; }
+            .camera-format-btn { min-height: 30px; padding: 5px 8px; font-size: 10px; }
+        }
+
+        /*
+         * Stable responsive workspace layout.
+         * IDs are used instead of Tailwind span classes so the drawing and tools
+         * panels cannot accidentally fall onto separate rows on desktop.
+         */
+        #workspace {
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) !important;
+            grid-template-rows: auto auto !important;
+            align-items: start !important;
+            gap: 16px !important;
+            width: 100%;
+            min-width: 0;
+        }
+        #drawingPanel, #toolsPanel { min-width: 0; width: 100%; }
+        #drawingPanel {
+            display: flex !important;
+            flex-direction: column;
+            align-items: stretch !important;
+        }
+        #toolsPanel {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        #cameraStage {
+            width: 100%;
+            min-width: 0;
+            background: #020617;
+        }
+
+        /* Desktop: camera on the left (75%), tools sidebar on the right (25%). */
+        @media (min-width: 1024px) {
+            html, body {
+                width: 100%;
+                height: 100%;
+                min-height: 0 !important;
+            }
+            body {
+                box-sizing: border-box;
+                height: 100vh;
+                height: 100dvh;
+                min-height: 0 !important;
+                padding: 8px 10px !important;
+                margin: 0;
+                gap: 10px;
+                justify-content: flex-start !important;
+                overflow: hidden !important;
+            }
+            header {
+                flex: 0 0 auto !important;
+                width: 100%;
+                min-height: 58px;
+                max-height: 72px;
+                margin: 0 !important;
+                padding: 9px 13px !important;
+                flex-wrap: nowrap !important;
+                gap: 12px !important;
+                overflow: hidden;
+            }
+            header > div:first-child,
+            header > div:nth-child(2) {
+                flex: 0 0 auto;
+                min-width: 0;
+            }
+            header > div:last-child {
+                min-width: 0;
+                flex: 1 1 auto;
+                justify-content: flex-end;
+                gap: 8px !important;
+                white-space: nowrap;
+                overflow: hidden;
+            }
+            #workspace {
+                display: grid !important;
+                grid-template-columns: minmax(0, 3fr) minmax(290px, 25vw) !important;
+                grid-template-rows: minmax(0, 1fr) !important;
+                align-items: stretch !important;
+                flex: 1 1 0 !important;
+                width: 100%;
+                height: 100%;
+                min-height: 0 !important;
+                gap: 12px !important;
+                overflow: hidden !important;
+            }
+            #drawingPanel {
+                grid-column: 1 / 2 !important;
+                grid-row: 1 / 2 !important;
+                display: flex !important;
+                flex-direction: column;
+                align-items: stretch !important;
+                width: 100%;
+                height: 100%;
+                min-width: 0;
+                min-height: 0;
+                overflow: hidden;
+            }
+            #tracingPanel { flex: 0 0 auto; }
+            #cameraStage {
+                flex: 1 1 0 !important;
+                width: 100% !important;
+                height: 100% !important;
+                min-height: 0 !important;
+                max-height: none !important;
+                aspect-ratio: auto !important;
+            }
+            #toolsPanel {
+                grid-column: 2 / 3 !important;
+                grid-row: 1 / 2 !important;
+                display: flex !important;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 12px !important;
+                width: 100%;
+                height: 100%;
+                min-width: 0;
+                min-height: 0;
+                overflow-x: hidden;
+                overflow-y: auto;
+                padding-right: 3px;
+            }
+            #toolsPanel > .neon-card { flex: 0 0 auto; }
+            footer {
+                flex: 0 0 auto;
+                width: 100%;
+                margin: 0 !important;
+                padding: 2px 0 !important;
+            }
+        }
+
+        /* Smaller laptop widths: keep the same two-column structure, compact the header. */
+        @media (min-width: 1024px) and (max-width: 1399px) {
+            header > div:last-child { display: none !important; }
+            #workspace {
+                grid-template-columns: minmax(0, 1fr) minmax(280px, 30vw) !important;
+            }
+        }
+
+        /* Short desktop screens: preserve the layout and let only the tools panel scroll. */
+        @media (min-width: 1024px) and (max-height: 760px) {
+            body { padding: 6px 8px !important; gap: 7px; }
+            header { min-height: 52px; max-height: 58px; padding: 6px 10px !important; }
+            #workspace { gap: 9px !important; }
+            #toolsPanel { gap: 8px !important; }
+            #toolsPanel > .neon-card { padding: 10px !important; }
+            footer { font-size: 9px; }
+        }
+
+        /* Tablet and phone: stack the camera first, then its controls. */
+        @media (max-width: 1023px) {
+            body { overflow-y: auto; }
+            #workspace {
+                grid-template-columns: minmax(0, 1fr) !important;
+                grid-template-rows: auto auto !important;
+            }
+            #drawingPanel, #toolsPanel { grid-column: 1 / 2 !important; }
+            #cameraStage { height: auto; }
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0d0f17;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #374151;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-2 md:p-4">
+
+    <!-- Animated site intro -->
+    <div id="splashScreen" role="status" aria-live="polite">
+        <div class="splash-grid"></div>
+        <div class="splash-orbit"></div>
+        <div class="splash-content">
+            <div class="splash-logo"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+            <p class="splash-kicker">AIR PAINT 3D EXPERIENCE</p>
+            <h1 class="splash-title">САЙТ АШЫЛУДА</h1>
+            <p class="splash-subtitle">Қол қимылымен сурет салу әлеміне қош келдіңіз</p>
+            <div class="splash-progress"><span></span></div>
+            <p class="splash-loading">Жүктелуде · Loading</p>
+            <p class="splash-creator">Creator: <strong>Болат Алдияр</strong></p>
+        </div>
+    </div>
+
+    <!-- Header Section -->
+    <header class="neon-card rounded-2xl p-4 mb-4 flex flex-wrap justify-between items-center gap-4">
+        <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-xl font-bold shadow-lg shadow-indigo-500/50">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+            </div>
+            <div>
+                <h1 class="text-xl md:text-2xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-500">
+                    Air Paint 3D
+                </h1>
+                <p class="text-xs text-gray-400">Рисование жестами через веб-камеру</p>
+            </div>
+        </div>
+
+        <!-- Mode Selector -->
+        <div class="flex bg-slate-800/80 p-1 rounded-xl border border-slate-700">
+            <button id="modeFreeDraw" onclick="setGameMode('free')" class="px-4 py-2 rounded-lg text-xs md:text-sm font-semibold transition-all active-tool">
+                <i class="fa-solid fa-pen-nib mr-1"></i> Свободное рисование
+            </button>
+            <button id="modeTracing" onclick="setGameMode('tracing')" class="px-4 py-2 rounded-lg text-xs md:text-sm font-semibold text-gray-400 hover:text-white transition-all">
+                <i class="fa-solid fa-shapes mr-1"></i> Обведи контур
+            </button>
+        </div>
+
+        <!-- Gesture Helper Quick Info -->
+        <div class="hidden lg:flex items-center space-x-4 text-xs text-gray-300 bg-slate-900/50 px-3 py-2 rounded-xl border border-slate-800">
+            <div class="flex items-center space-x-1.5">
+                <span class="w-3 h-3 rounded-full bg-green-500 inline-block"></span>
+                <span>☝️ 1 палец: Рисование</span>
+            </div>
+            <div class="flex items-center space-x-1.5">
+                <span class="w-3 h-3 rounded-full bg-blue-500 inline-block"></span>
+                <span>✌️ 2 пальца: Курсор (Без рис.)</span>
+            </div>
+            <div class="flex items-center space-x-1.5">
+                <span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span>
+                <span>✊ Жұдырық: Өшіргіш</span>
+            </div>
+            <div class="flex items-center space-x-1.5">
+                <span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span>
+                <span>🖐🏻 5 саусақ: Бүкіл парақты тазалау</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main id="workspace" class="workspace flex-1">
+        
+        <!-- Left Panel: Interactive Canvas Container (3 Cols) -->
+        <div id="drawingPanel" class="drawing-panel">
+            
+            <!-- Tracing Target Selector (Visible only in Tracing Mode) -->
+            <div id="tracingPanel" class="hidden w-full neon-card rounded-2xl p-3 mb-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center space-x-2">
+                    <span class="text-xs font-bold text-indigo-400 uppercase tracking-wider">Шаблон:</span>
+                    <select id="shapeSelect" onchange="loadTracingShape()" class="bg-slate-800 text-sm rounded-lg px-3 py-1.5 border border-slate-700 focus:outline-none focus:border-indigo-500">
+                        <option value="heart">❤️ Сердце</option>
+                        <option value="star">⭐ Звезда</option>
+                        <option value="house">🏠 Дом</option>
+                        <option value="apple">🍎 Яблоко</option>
+                        <option value="circle">⭕ Круг</option>
+                    </select>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button onclick="checkTracingAccuracy()" class="px-4 py-1.5 bg-gradient-to-r from-emerald-500 to-teal-600 rounded-lg text-xs font-bold shadow-lg hover:brightness-110 transition">
+                        <i class="fa-solid fa-check-circle mr-1"></i> Проверить
+                    </button>
+                    <div id="scoreDisplay" class="text-xs font-bold text-amber-400">Точность: -- %</div>
+                </div>
+            </div>
+
+            <!-- Camera orientation controls sit above the preview, never over the hand. -->
+            <div id="cameraFormatControls" class="camera-format-panel" role="group" aria-label="Камера бағытын таңдау. Вертикальный немесе горизонтальный форматты таңдаңыз.">
+                <span class="camera-format-label">Камера бағыты</span>
+                <div class="camera-format-options">
+                    <button id="cameraPortraitBtn" type="button" class="camera-format-btn" aria-pressed="false" onclick="setCameraOrientation('portrait')">
+                        <i class="fa-solid fa-mobile-screen-button mr-1"></i> Вертикальный
+                    </button>
+                    <button id="cameraLandscapeBtn" type="button" class="camera-format-btn" aria-pressed="false" onclick="setCameraOrientation('landscape')">
+                        <i class="fa-solid fa-mobile-screen mr-1"></i> Горизонтальный
+                    </button>
+                </div>
+            </div>
+
+            <!-- Canvas Viewport Wrapper -->
+            <div id="cameraStage" class="relative w-full aspect-video bg-slate-950 rounded-2xl overflow-hidden border border-slate-800 shadow-2xl flex items-center justify-center">
+                
+                <!-- Hidden Real Video Tag -->
+                <video id="webcam" class="camera-source" autoplay playsinline webkit-playsinline muted aria-hidden="true"></video>
+
+                <!-- Video Feed Display Canvas -->
+                <canvas id="videoCanvas" class="absolute inset-0 w-full h-full mirror-x"></canvas>
+
+                <!-- Tracing Overlay Canvas -->
+                <canvas id="tracingCanvas" class="absolute inset-0 w-full h-full mirror-x pointer-events-none"></canvas>
+
+                <!-- Drawing Canvas -->
+                <canvas id="drawingCanvas" class="absolute inset-0 w-full h-full mirror-x"></canvas>
+
+                <!-- UI Cursor & Effect Layer -->
+                <canvas id="uiCanvas" class="absolute inset-0 w-full h-full mirror-x pointer-events-none"></canvas>
+
+                <!-- Camera Loading Overlay -->
+                <div id="loadingOverlay" class="absolute inset-0 bg-slate-950/90 z-20 flex flex-col items-center justify-center p-5 text-center">
+                    <div id="cameraSpinner" class="hidden w-12 h-12 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mb-4"></div>
+                    <div id="cameraStartIcon" class="w-14 h-14 rounded-2xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center text-2xl mb-4">
+                        <i class="fa-solid fa-camera"></i>
+                    </div>
+                    <p id="cameraStartTitle" class="text-lg font-bold text-indigo-300">Камераны қосуға дайын</p>
+                    <p id="cameraStartHint" class="text-xs text-gray-400 mt-2 mb-4 max-w-md">Телефонда камераға рұқсат беру үшін батырманы басыңыз. Сайтты Chrome немесе Safari браузерінде тікелей ашыңыз.</p>
+                    <button id="startCameraBtn" onclick="initCamera()" class="neon-btn px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-xl font-bold shadow-lg shadow-indigo-600/30">
+                        <i class="fa-solid fa-video mr-2"></i> Камераны қосу
+                    </button>
+                </div>
+
+                <!-- Camera Error Card -->
+                <div id="errorOverlay" class="hidden absolute inset-0 bg-slate-950/95 z-30 flex flex-col items-center justify-center p-6 text-center">
+                    <div class="w-16 h-16 bg-red-500/20 text-red-500 rounded-full flex items-center justify-center text-2xl mb-4">
+                        <i class="fa-solid fa-video-slash"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-red-400 mb-2">Ошибка камеры</h3>
+                    <p id="errorMessage" class="text-xs text-gray-400 mb-4 max-w-md">Камераға рұқсат беріңіз немесе телефон браузерінің баптауын тексеріңіз.</p>
+                    <button id="retryCameraBtn" onclick="initCamera()" class="px-5 py-3 bg-indigo-600 rounded-xl text-xs font-bold hover:bg-indigo-500 transition shadow-lg shadow-indigo-500/30">
+                        <i class="fa-solid fa-rotate-right mr-2"></i> Қайта көру
+                    </button>
+                </div>
+
+                <!-- Status Banner Overlay -->
+                <div id="statusBanner" class="absolute top-3 left-3 bg-slate-900/80 backdrop-blur border border-slate-700 px-3 py-1.5 rounded-full text-xs font-semibold flex items-center space-x-2 z-10">
+                    <div id="statusDot" class="w-2.5 h-2.5 rounded-full bg-yellow-500 animate-pulse"></div>
+                    <span id="statusText" class="text-gray-300">Поиск руки...</span>
+                </div>
+
+                <!-- Expand drawing workspace to the entire device screen -->
+                <button id="fullscreenBtn" type="button" onclick="toggleCameraFullscreen()"
+                    class="absolute top-3 right-3 z-30 px-3 py-2 rounded-xl bg-slate-900/85 border border-slate-600 text-white text-xs font-bold shadow-lg backdrop-blur">
+                    <i class="fa-solid fa-expand mr-1"></i><span>Толық экран</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Right Panel: Controls & Tools (1 Col) -->
+        <div id="toolsPanel" class="tools-panel">
+            
+            <!-- Color Palette Card -->
+            <div class="neon-card rounded-2xl p-4">
+                <h2 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Цвет кисти</h2>
+                <div class="grid grid-cols-4 gap-2.5" id="colorPalette">
+                    <button onclick="setColor('#ef4444')" class="color-btn h-10 rounded-xl bg-red-500 border-2 border-transparent transition transform active:scale-95 shadow-lg shadow-red-500/30" data-color="#ef4444"></button>
+                    <button onclick="setColor('#3b82f6')" class="color-btn h-10 rounded-xl bg-blue-500 border-2 border-transparent transition transform active:scale-95 shadow-lg shadow-blue-500/30 active-tool" data-color="#3b82f6"></button>
+                    <button onclick="setColor('#10b981')" class="color-btn h-10 rounded-xl bg-emerald-500 border-2 border-transparent transition transform active:scale-95 shadow-lg shadow-emerald-500/30" data-color="#10b981"></button>
+                    <button onclick="setColor('#eab308')" class="color-btn h-10 rounded-xl bg-yellow-500 border-2 border-transparent transition transform active:scale-95 shadow-lg shadow-yellow-500/30" data-color="#eab308"></button>
+                    <button onclick="setColor('#a855f7')" class="color-btn h-10 rounded-xl bg-purple-500 border-2 border-transparent transition transform active:scale-95 shadow-lg shadow-purple-500/30" data-color="#a855f7"></button>
+                    <button onclick="setColor('#ffffff')" class="color-btn h-10 rounded-xl bg-white border-2 border-transparent transition transform active:scale-95 shadow-lg shadow-white/30" data-color="#ffffff"></button>
+                    <button onclick="setColor('#06b6d4')" class="color-btn h-10 rounded-xl bg-cyan-400 border-2 border-transparent transition transform active:scale-95 shadow-lg shadow-cyan-400/30" data-color="#06b6d4"></button>
+                    <button onclick="setEraser()" id="eraserBtn" class="color-btn h-10 rounded-xl bg-slate-700 border-2 border-transparent flex items-center justify-center text-lg hover:bg-slate-600 transition" title="Ластик">
+                        <i class="fa-solid fa-eraser text-pink-400"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Brush Size Control Card -->
+            <div class="neon-card rounded-2xl p-4">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">Толщина кисти</span>
+                    <span id="brushSizeLabel" class="text-xs font-bold text-indigo-400">8 px</span>
+                </div>
+                <input id="brushSize" type="range" min="2" max="40" value="8" oninput="updateBrushSize(this.value)" class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-indigo-500">
+                <div class="flex justify-between items-center mt-3 pt-3 border-t border-slate-800 text-xs text-gray-400">
+                    <span>Предпросмотр:</span>
+                    <div class="w-10 h-10 bg-slate-900 rounded-lg flex items-center justify-center">
+                        <div id="brushPreview" class="rounded-full bg-blue-500 transition-all" style="width: 8px; height: 8px;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions Card -->
+            <div class="neon-card rounded-2xl p-4 space-y-2.5">
+                <button onclick="clearCanvas()" class="w-full neon-btn py-3 bg-gradient-to-r from-rose-600 to-red-600 rounded-xl font-bold text-sm flex items-center justify-center space-x-2 shadow-lg shadow-rose-600/30">
+                    <i class="fa-solid fa-trash-can"></i>
+                    <span>Очистить холст</span>
+                </button>
+                <button onclick="downloadCanvas()" class="w-full neon-btn py-3 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-xl font-bold text-sm flex items-center justify-center space-x-2 shadow-lg shadow-indigo-600/30">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Сохранить рисунок (PNG)</span>
+                </button>
+            </div>
+
+            <!-- Gesture Guide Card -->
+            <div class="neon-card rounded-2xl p-4">
+                <h2 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Инструкция по жестам</h2>
+                <ul class="text-xs space-y-2 text-gray-300">
+                    <li class="flex items-start space-x-2">
+                        <span class="text-indigo-400 font-bold">☝️</span>
+                        <span><b>Поднят 1 палец:</b> Режим Рисования линии.</span>
+                    </li>
+                    <li class="flex items-start space-x-2">
+                        <span class="text-indigo-400 font-bold">✌️</span>
+                        <span><b>Подняты 2 пальца:</b> Перемещение курсора без рисования.</span>
+                    </li>
+                    <li class="flex items-start space-x-2">
+                        <span class="text-rose-400 font-bold">✊</span>
+                        <span><b>Жұдырық:</b> қолды қозғалту арқылы салынған сызықтарды өшіреді.</span>
+                    </li>
+                    <li class="flex items-start space-x-2">
+                        <span class="text-amber-400 font-bold">🖐🏻</span>
+                        <span><b>Ашық алақан (5 саусақ):</b> бүкіл сурет парағын бір рет толық тазартады.</span>
+                    </li>
+                </ul>
+            </div>
+
+        </div>
+    </main>
+
+    <footer class="w-full mt-5 mb-1 py-3 text-center text-[10px] md:text-xs text-slate-500">
+        <span>Air Paint 3D</span>
+        <span class="mx-2 text-slate-700">|</span>
+        <span>Creator: <strong class="text-indigo-300">Болат Алдияр</strong></span>
+    </footer>
+
+    <script>
+        // Global State & Elements
+        const videoElement = document.getElementById('webcam');
+        const videoCanvas = document.getElementById('videoCanvas');
+        const drawingCanvas = document.getElementById('drawingCanvas');
+        const tracingCanvas = document.getElementById('tracingCanvas');
+        const uiCanvas = document.getElementById('uiCanvas');
+
+        const vCtx = videoCanvas.getContext('2d');
+        const dCtx = drawingCanvas.getContext('2d');
+        const tCtx = tracingCanvas.getContext('2d');
+        const uiCtx = uiCanvas.getContext('2d');
+
+        let currentColor = '#3b82f6';
+        let brushSize = 8;
+        let isEraser = false;
+        let currentGameMode = 'free'; // 'free' or 'tracing'
+        
+        let lastX = null;
+        let lastY = null;
+        let lastGesture = null;
+        // A short vote window filters one-frame landmark jitter without making
+        // hand gestures feel noticeably delayed.
+        let gestureHistory = [];
+        let stableGesture = 'PAUSE';
+        let videoStream = null;
+        // Camera capture orientation is explicitly chosen by the user.
+        let cameraOrientation = (window.innerWidth > window.innerHeight) ? 'landscape' : 'portrait';
+        let lastClearGestureAt = 0;
+        const CLEAR_GESTURE_COOLDOWN_MS = 1400;
+        let cameraFrameId = null;
+        let isCameraStarting = false;
+        let isProcessingFrame = false;
+        let lastProcessedAt = 0;
+        let hands = null;
+        // Actual video rectangle inside the canvas (used to preserve camera proportions
+        // and keep the hand cursor exactly aligned when letterboxing is needed).
+        let videoContentRect = { x: 0, y: 0, width: 0, height: 0 };
+
+        // Keep the viewport ratio aligned with the selected orientation.
+        // The video itself is always drawn with contain-fit, so pixels are never stretched.
+        function syncCameraStageAspect() {
+            const stage = document.getElementById('cameraStage');
+            if (!stage) return;
+            stage.dataset.orientation = cameraOrientation;
+            const isDesktopLayout = window.matchMedia('(min-width: 1024px)').matches;
+            if (isDesktopLayout || stage.classList.contains('camera-stage-fullscreen')) {
+                stage.style.aspectRatio = 'auto';
+            } else {
+                stage.style.aspectRatio = cameraOrientation === 'portrait' ? '3 / 4' : '16 / 9';
+            }
+        }
+
+        function updateCameraOrientationUI() {
+            const portraitButton = document.getElementById('cameraPortraitBtn');
+            const landscapeButton = document.getElementById('cameraLandscapeBtn');
+            if (!portraitButton || !landscapeButton) return;
+            portraitButton.classList.toggle('active', cameraOrientation === 'portrait');
+            landscapeButton.classList.toggle('active', cameraOrientation === 'landscape');
+            portraitButton.setAttribute('aria-pressed', String(cameraOrientation === 'portrait'));
+            landscapeButton.setAttribute('aria-pressed', String(cameraOrientation === 'landscape'));
+        }
+
+        // Change orientation before or during a session. If the camera is active,
+        // stop its old stream and reopen it with the newly selected capture preferences.
+        async function setCameraOrientation(mode) {
+            if (mode !== 'portrait' && mode !== 'landscape') return;
+            if (cameraOrientation === mode) return;
+            cameraOrientation = mode;
+            updateCameraOrientationUI();
+            syncCameraStageAspect();
+
+            const hadActiveCamera = !!videoStream;
+            if (hadActiveCamera) {
+                if (cameraFrameId !== null) {
+                    cancelAnimationFrame(cameraFrameId);
+                    cameraFrameId = null;
+                }
+                videoStream.getTracks().forEach(track => track.stop());
+                videoStream = null;
+                try { videoElement.pause(); } catch (_) {}
+                videoElement.srcObject = null;
+                isProcessingFrame = false;
+                lastX = null;
+                lastY = null;
+                isCameraStarting = false;
+                await initCamera();
+            } else {
+                requestAnimationFrame(resizeCanvases);
+            }
+        }
+
+        // Initialize Canvas Sizes dynamically
+        function resizeCanvases() {
+            const container = videoCanvas.parentElement;
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+
+            [videoCanvas, drawingCanvas, tracingCanvas, uiCanvas].forEach(canvas => {
+                if (canvas === drawingCanvas && canvas.width > 0 && canvas.height > 0) {
+                    const temp = document.createElement('canvas');
+                    temp.width = canvas.width;
+                    temp.height = canvas.height;
+                    const tempCtx = temp.getContext('2d');
+                    tempCtx.drawImage(canvas, 0, 0);
+
+                    const oldWidth = canvas.width;
+                    const oldHeight = canvas.height;
+                    canvas.width = width;
+                    canvas.height = height;
+                    // Preserve artwork proportionally; letterbox instead of stretching it.
+                    const scale = Math.min(width / oldWidth, height / oldHeight);
+                    const drawWidth = oldWidth * scale;
+                    const drawHeight = oldHeight * scale;
+                    const offsetX = (width - drawWidth) / 2;
+                    const offsetY = (height - drawHeight) / 2;
+                    dCtx.drawImage(temp, offsetX, offsetY, drawWidth, drawHeight);
+                } else {
+                    canvas.width = width;
+                    canvas.height = height;
+                }
+            });
+
+            if (currentGameMode === 'tracing') {
+                drawTracingTemplate();
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            syncCameraStageAspect();
+            requestAnimationFrame(resizeCanvases);
+        });
+        updateCameraOrientationUI();
+        syncCameraStageAspect();
+
+        // Full-screen mode expands the camera AND all drawing layers together.
+        // The camera frame is still drawn with "contain", so no part of the person is cropped.
+        let cssFullscreenFallback = false;
+        function applyCameraFullscreenState(active) {
+            const stage = document.getElementById('cameraStage');
+            const button = document.getElementById('fullscreenBtn');
+            if (!stage || !button) return;
+
+            stage.classList.toggle('camera-stage-fullscreen', active);
+            document.body.classList.toggle('camera-fullscreen-active', active);
+            button.innerHTML = active
+                ? '<i class="fa-solid fa-compress mr-1"></i><span>Шығу</span>'
+                : '<i class="fa-solid fa-expand mr-1"></i><span>Толық экран</span>';
+            button.setAttribute('aria-label', active ? 'Толық экраннан шығу' : 'Толық экранға ашу');
+
+            // Re-size every canvas after the viewport transition; the drawing layer is
+            // copied across to preserve the picture already made by the user.
+            requestAnimationFrame(() => {
+                resizeCanvases();
+                if (currentGameMode === 'tracing') drawTracingTemplate();
+            });
+        }
+
+        async function toggleCameraFullscreen() {
+            const stage = document.getElementById('cameraStage');
+            if (!stage) return;
+            const active = stage.classList.contains('camera-stage-fullscreen');
+
+            if (active) {
+                cssFullscreenFallback = false;
+                if (document.fullscreenElement === stage && document.exitFullscreen) {
+                    try { await document.exitFullscreen(); } catch (err) { console.warn('Exit fullscreen:', err); }
+                }
+                applyCameraFullscreenState(false);
+                return;
+            }
+
+            // Call requestFullscreen directly from the tap/click gesture.
+            if (stage.requestFullscreen) {
+                try {
+                    await stage.requestFullscreen();
+                    cssFullscreenFallback = false;
+                    applyCameraFullscreenState(true);
+                    return;
+                } catch (err) {
+                    console.warn('Native fullscreen unavailable; using the screen-sized layout.', err);
+                }
+            }
+
+            // iOS/Safari and some embedded browsers may not expose Element.requestFullscreen.
+            // This fallback still fills the visible browser viewport and keeps tracking active.
+            cssFullscreenFallback = true;
+            applyCameraFullscreenState(true);
+        }
+
+        document.addEventListener('fullscreenchange', () => {
+            const stage = document.getElementById('cameraStage');
+            if (!stage) return;
+            const nativeActive = document.fullscreenElement === stage;
+            if (nativeActive) {
+                applyCameraFullscreenState(true);
+            } else if (!cssFullscreenFallback) {
+                // Also handles pressing Escape or using the browser's fullscreen exit control.
+                applyCameraFullscreenState(false);
+            }
+        });
+
+        // UI Controls logic
+        function setColor(color) {
+            isEraser = false;
+            currentColor = color;
+            document.querySelectorAll('.color-btn').forEach(btn => btn.classList.remove('active-tool'));
+            const selectedBtn = document.querySelector(`[data-color="${color}"]`);
+            if (selectedBtn) selectedBtn.classList.add('active-tool');
+            updateBrushPreview();
+        }
+
+        function setEraser() {
+            isEraser = true;
+            document.querySelectorAll('.color-btn').forEach(btn => btn.classList.remove('active-tool'));
+            document.getElementById('eraserBtn').classList.add('active-tool');
+            updateBrushPreview();
+        }
+
+        function updateBrushSize(val) {
+            brushSize = parseInt(val);
+            document.getElementById('brushSizeLabel').innerText = `${brushSize} px`;
+            updateBrushPreview();
+        }
+
+        function updateBrushPreview() {
+            const preview = document.getElementById('brushPreview');
+            preview.style.width = `${Math.min(brushSize, 32)}px`;
+            preview.style.height = `${Math.min(brushSize, 32)}px`;
+            preview.style.backgroundColor = isEraser ? '#ffffff' : currentColor;
+        }
+
+        function clearCanvas() {
+            dCtx.clearRect(0, 0, drawingCanvas.width, drawingCanvas.height);
+            lastX = null;
+            lastY = null;
+            lastGesture = null;
+            document.getElementById('scoreDisplay').innerText = 'Точность: -- %';
+        }
+
+        function downloadCanvas() {
+            const exportCanvas = document.createElement('canvas');
+            exportCanvas.width = drawingCanvas.width;
+            exportCanvas.height = drawingCanvas.height;
+            const eCtx = exportCanvas.getContext('2d');
+
+            eCtx.fillStyle = '#0d0f17';
+            eCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+
+            eCtx.save();
+            eCtx.translate(exportCanvas.width, 0);
+            eCtx.scale(-1, 1);
+            eCtx.drawImage(drawingCanvas, 0, 0);
+            eCtx.restore();
+
+            const link = document.createElement('a');
+            link.download = `air-paint-${Date.now()}.png`;
+            link.href = exportCanvas.toDataURL('image/png');
+            link.click();
+        }
+
+        function setGameMode(mode) {
+            currentGameMode = mode;
+            const btnFree = document.getElementById('modeFreeDraw');
+            const btnTracing = document.getElementById('modeTracing');
+            const tracingPanel = document.getElementById('tracingPanel');
+
+            if (mode === 'free') {
+                btnFree.classList.add('active-tool');
+                btnTracing.classList.remove('active-tool');
+                tracingPanel.classList.add('hidden');
+                tCtx.clearRect(0, 0, tracingCanvas.width, tracingCanvas.height);
+            } else {
+                btnTracing.classList.add('active-tool');
+                btnFree.classList.remove('active-tool');
+                tracingPanel.classList.remove('hidden');
+                drawTracingTemplate();
+            }
+            clearCanvas();
+        }
+
+        // MediaPipe Hands Initialization
+        function initHandsTracking() {
+            if (hands) return;
+            hands = new Hands({
+                locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+            });
+
+            const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1;
+            hands.setOptions({
+                maxNumHands: 1,
+                modelComplexity: isMobileDevice ? 0 : 1,
+                minDetectionConfidence: 0.65,
+                minTrackingConfidence: 0.65
+            });
+
+            hands.onResults(onResults);
+        }
+
+        // Camera access must start from a real tap/click (important on iOS and Android).
+        function showCameraError(message) {
+            document.getElementById('loadingOverlay').classList.add('hidden');
+            document.getElementById('errorOverlay').classList.remove('hidden');
+            document.getElementById('errorMessage').innerText = message;
+            isCameraStarting = false;
+        }
+
+        function explainCameraError(err) {
+            const name = err && err.name ? err.name : '';
+            if (name === 'APPS_SCRIPT_CAMERA_BLOCKED') {
+                return 'Google Apps Script камераға рұқсат бермейді. Бұл телефонның қатесі емес. index.html файлын HTTPS қолдайтын бөлек хостингке (мысалы, GitHub Pages) орналастырып, сайтты сол сілтемеден тікелей ашыңыз.';
+            }
+            if (name === 'INSECURE_CONTEXT') {
+                return 'Камера тек HTTPS сайтында ашылады. Сайтты https:// сілтемесі арқылы ашыңыз (немесе компьютерде localhost қолданыңыз).';
+            }
+            if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
+                return 'Камераға рұқсат берілмеді. Браузер баптауынан осы сайтқа Camera / Камера рұқсатын қосыңыз. Содан кейін бетті жаңартып, «Камераны қосу» батырмасын қайта басыңыз. Қолданба ішіндегі браузердің орнына Chrome немесе Safari қолданыңыз.';
+            }
+            if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+                return 'Бұл құрылғыдан камера табылмады. Камерасы бар телефоннан немесе компьютерден кіріп көріңіз.';
+            }
+            if (name === 'NotReadableError' || name === 'TrackStartError') {
+                return 'Камера басқа қолданбада қолданылып тұр. Камераны пайдаланып тұрған қолданбаларды жауып, қайта көріңіз.';
+            }
+            if (name === 'OverconstrainedError' || name === 'ConstraintNotSatisfiedError') {
+                return 'Құрылғы камерасының параметрлері сәйкес келмеді. Бетті жаңартып, қайта көріңіз.';
+            }
+            return 'Камераны іске қосу мүмкін болмады: ' + (err && err.message ? err.message : 'белгісіз қате') + '. HTTPS сілтемесін және браузер рұқсатын тексеріңіз.';
+        }
+
+        function startCameraFrameLoop() {
+            if (cameraFrameId !== null) cancelAnimationFrame(cameraFrameId);
+            lastProcessedAt = 0;
+
+            const frame = async (timestamp) => {
+                if (!videoStream || !hands) return;
+
+                // Limit processing to about 24 FPS to keep phones responsive.
+                if (timestamp - lastProcessedAt >= 41 && !isProcessingFrame && videoElement.readyState >= 2) {
+                    lastProcessedAt = timestamp;
+                    isProcessingFrame = true;
+                    try {
+                        await hands.send({ image: videoElement });
+                    } catch (err) {
+                        console.error('Hand tracking frame error:', err);
+                    } finally {
+                        isProcessingFrame = false;
+                    }
+                }
+                cameraFrameId = requestAnimationFrame(frame);
+            };
+
+            cameraFrameId = requestAnimationFrame(frame);
+        }
+
+        async function initCamera() {
+            if (isCameraStarting || videoStream) return;
+            isCameraStarting = true;
+
+            const loadingOverlay = document.getElementById('loadingOverlay');
+            const errorOverlay = document.getElementById('errorOverlay');
+            const startButton = document.getElementById('startCameraBtn');
+            const spinner = document.getElementById('cameraSpinner');
+            const startIcon = document.getElementById('cameraStartIcon');
+
+            errorOverlay.classList.add('hidden');
+            loadingOverlay.classList.remove('hidden');
+            startButton.classList.add('hidden');
+            spinner.classList.remove('hidden');
+            startIcon.classList.add('hidden');
+            document.getElementById('cameraStartTitle').innerText = 'Камера іске қосылуда...';
+            document.getElementById('cameraStartHint').innerText = 'Браузердегі камера рұқсаты сұрауын растаңыз.';
+
+            try {
+                // Apps Script HTML Service runs inside a sandbox that blocks camera access.
+                if (window.google && window.google.script && window.google.script.run) {
+                    const blocked = new Error('Camera access is blocked in Google Apps Script HTML Service.');
+                    blocked.name = 'APPS_SCRIPT_CAMERA_BLOCKED';
+                    throw blocked;
+                }
+                if (!window.isSecureContext) {
+                    const insecure = new Error('Camera requires a secure HTTPS context.');
+                    insecure.name = 'INSECURE_CONTEXT';
+                    throw insecure;
+                }
+                if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+                    const unsupported = new Error('getUserMedia is unavailable in this browser context.');
+                    unsupported.name = 'NotAllowedError';
+                    throw unsupported;
+                }
+                const policy = document.permissionsPolicy || document.featurePolicy;
+                if (policy && typeof policy.allowsFeature === 'function' && !policy.allowsFeature('camera')) {
+                    const blocked = new Error('The current page policy does not allow camera access.');
+                    blocked.name = 'APPS_SCRIPT_CAMERA_BLOCKED';
+                    throw blocked;
+                }
+
+                if (typeof Hands === 'undefined') {
+                    throw new Error('MediaPipe Hands кітапханасы жүктелмеді. Интернет байланысын тексеріңіз.');
+                }
+                initHandsTracking();
+
+                // Do not use MediaPipe Camera utility here: it requests a second stream.
+                // A single stream is more reliable on mobile Safari/Chrome.
+                videoElement.autoplay = true;
+                videoElement.muted = true;
+                videoElement.playsInline = true;
+                videoElement.setAttribute('playsinline', '');
+                videoElement.setAttribute('webkit-playsinline', '');
+
+                const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1;
+                // Ask the camera for the selected frame orientation. These are IDEAL
+                // preferences, not exact requirements, so older phone cameras can still open.
+                const portraitMode = cameraOrientation === 'portrait';
+                const cameraConstraints = {
+                    facingMode: { ideal: 'user' },
+                    width: { ideal: portraitMode ? (isMobileDevice ? 480 : 720) : 1280 },
+                    height: { ideal: portraitMode ? (isMobileDevice ? 640 : 960) : 720 },
+                    aspectRatio: { ideal: portraitMode ? 3 / 4 : 16 / 9 },
+                    frameRate: { ideal: isMobileDevice ? 20 : 30, max: isMobileDevice ? 24 : 30 }
+                };
+
+                try {
+                    videoStream = await navigator.mediaDevices.getUserMedia({
+                        audio: false,
+                        video: cameraConstraints
+                    });
+                } catch (preferredError) {
+                    // Fallback: some devices reject aspectRatio preferences. Retry with
+                    // width/height and facingMode only; drawCameraFrame still uses contain-fit.
+                    if (preferredError && (preferredError.name === 'OverconstrainedError' || preferredError.name === 'ConstraintNotSatisfiedError')) {
+                        videoStream = await navigator.mediaDevices.getUserMedia({
+                            audio: false,
+                            video: {
+                                facingMode: { ideal: 'user' },
+                                width: { ideal: portraitMode ? 480 : 1280 },
+                                height: { ideal: portraitMode ? 640 : 720 }
+                            }
+                        });
+                    } else {
+                        throw preferredError;
+                    }
+                }
+
+                videoElement.srcObject = videoStream;
+                await videoElement.play();
+
+                // Wait briefly for mobile browsers to report the real video dimensions.
+                if (videoElement.videoWidth === 0 || videoElement.videoHeight === 0) {
+                    await new Promise((resolve, reject) => {
+                        const timeout = setTimeout(() => reject(new Error('Камера бейнесі жүктелмеді.')), 8000);
+                        videoElement.addEventListener('loadedmetadata', () => {
+                            clearTimeout(timeout);
+                            resolve();
+                        }, { once: true });
+                    });
+                }
+
+                syncCameraStageAspect();
+                resizeCanvases();
+                // Some mobile browsers update the camera's intrinsic dimensions
+                // after the first frame. Re-sync the stage when that happens.
+                videoElement.addEventListener('resize', () => {
+                    syncCameraStageAspect();
+                    resizeCanvases();
+                });
+                loadingOverlay.classList.add('hidden');
+                errorOverlay.classList.add('hidden');
+                document.getElementById('statusText').innerText = 'Қолды іздеу...';
+                startCameraFrameLoop();
+                isCameraStarting = false;
+            } catch (err) {
+                console.error('Camera initialization error:', err);
+                if (videoStream) {
+                    videoStream.getTracks().forEach(track => track.stop());
+                    videoStream = null;
+                }
+                videoElement.srcObject = null;
+                showCameraError(explainCameraError(err));
+            }
+        }
+
+        // Gesture Recognition Helper
+        // MediaPipe Hands returns 21 image landmarks and optional 3D world landmarks.
+        // The palm-side gate uses the palm-plane normal and MediaPipe handedness so
+        // commands are accepted only when the INNER palm faces the camera.
+        function pointDistance3D(a, b) {
+            const dx = (a.x || 0) - (b.x || 0);
+            const dy = (a.y || 0) - (b.y || 0);
+            const dz = (a.z || 0) - (b.z || 0);
+            return Math.sqrt(dx * dx + dy * dy + dz * dz);
+        }
+
+        function jointAngleDegrees(a, b, c) {
+            const bax = (a.x || 0) - (b.x || 0);
+            const bay = (a.y || 0) - (b.y || 0);
+            const baz = (a.z || 0) - (b.z || 0);
+            const bcx = (c.x || 0) - (b.x || 0);
+            const bcy = (c.y || 0) - (b.y || 0);
+            const bcz = (c.z || 0) - (b.z || 0);
+            const dot = bax * bcx + bay * bcy + baz * bcz;
+            const magA = Math.sqrt(bax * bax + bay * bay + baz * baz);
+            const magC = Math.sqrt(bcx * bcx + bcy * bcy + bcz * bcz);
+            if (magA < 1e-6 || magC < 1e-6) return 0;
+            const cosine = Math.max(-1, Math.min(1, dot / (magA * magC)));
+            return Math.acos(cosine) * 180 / Math.PI;
+        }
+
+        function getHandednessLabel(results, handIndex = 0) {
+            const item = results.multiHandedness && results.multiHandedness[handIndex];
+            if (!item) return null;
+            const classification = item.classification && item.classification[0];
+            return classification && classification.label ? classification.label : (item.label || null);
+        }
+
+        function getPalmFacingScore(imageLandmarks, handednessLabel) {
+            if (!imageLandmarks || imageLandmarks.length < 21 || !handednessLabel) return null;
+            const wrist = imageLandmarks[0];
+            const indexMcp = imageLandmarks[5];
+            const pinkyMcp = imageLandmarks[17];
+
+            const ax = indexMcp.x - wrist.x;
+            const ay = indexMcp.y - wrist.y;
+            const az = (indexMcp.z || 0) - (wrist.z || 0);
+            const bx = pinkyMcp.x - wrist.x;
+            const by = pinkyMcp.y - wrist.y;
+            const bz = (pinkyMcp.z || 0) - (wrist.z || 0);
+
+            // Cross product normal of the palm plane.
+            const nx = ay * bz - az * by;
+            const ny = az * bx - ax * bz;
+            let nz = ax * by - ay * bx;
+            const normalLength = Math.sqrt(nx * nx + ny * ny + nz * nz);
+            if (normalLength < 1e-7) return -1;
+
+            // The normal direction is opposite for left and right hands.
+            // MediaPipe Hands defines handedness assuming a mirrored selfie frame;
+            // this sign correction follows its returned classification consistently.
+            if (handednessLabel === 'Left') nz = -nz;
+            return nz / normalLength;
+        }
+
+        function isPalmFacingCamera(imageLandmarks, handednessLabel) {
+            const score = getPalmFacingScore(imageLandmarks, handednessLabel);
+            // Ignore an edge-on palm as well as the back of the hand. A small
+            // positive margin allows normal natural wrist/palm tilt.
+            return score === null || score > 0.12;
+        }
+
+        function getFingerState(points, mcpIndex, pipIndex, dipIndex, tipIndex) {
+            const pipAngle = jointAngleDegrees(points[mcpIndex], points[pipIndex], points[dipIndex]);
+            const dipAngle = jointAngleDegrees(points[pipIndex], points[dipIndex], points[tipIndex]);
+            const wristToPip = pointDistance3D(points[0], points[pipIndex]);
+            const wristToTip = pointDistance3D(points[0], points[tipIndex]);
+            const reachRatio = wristToTip / Math.max(wristToPip, 1e-6);
+
+            // Use both joint straightness and tip reach. These thresholds leave
+            // room for slight finger bends and differences in hand size.
+            const extended = pipAngle >= 142 && dipAngle >= 132 && reachRatio >= 1.04;
+            const folded = pipAngle <= 140 || (pipAngle < 151 && reachRatio < 1.12);
+            return { extended, folded, pipAngle, dipAngle, reachRatio };
+        }
+
+        function detectGesture(imageLandmarks, worldLandmarks, handednessLabel) {
+            const points = worldLandmarks && worldLandmarks.length === 21
+                ? worldLandmarks
+                : imageLandmarks;
+            if (!points || points.length < 21) return 'PAUSE';
+
+            const fingers = {
+                index: getFingerState(points, 5, 6, 7, 8),
+                middle: getFingerState(points, 9, 10, 11, 12),
+                ring: getFingerState(points, 13, 14, 15, 16),
+                pinky: getFingerState(points, 17, 18, 19, 20)
+            };
+            const longFingers = [fingers.index, fingers.middle, fingers.ring, fingers.pinky];
+            const extendedCount = longFingers.filter(f => f.extended).length;
+            const foldedCount = longFingers.filter(f => f.folded).length;
+
+            const palmWidth = pointDistance3D(points[5], points[17]);
+            const thumbSpreadRatio = pointDistance3D(points[4], points[5]) / Math.max(palmWidth, 1e-6);
+            const thumbIpAngle = jointAngleDegrees(points[2], points[3], points[4]);
+            const thumbExtended = thumbIpAngle >= 128 && thumbSpreadRatio >= 0.38;
+
+            // Open palm: all four long fingers and the thumb must be extended.
+            if (extendedCount === 4 && thumbExtended) return 'CLEAR';
+
+            // Fist: the four long fingers are folded; thumb may rest across the palm.
+            if (foldedCount >= 3 && extendedCount === 0 && !thumbExtended) return 'FIST';
+
+            // Index alone = draw. Index + middle = hover/move without drawing.
+            if (fingers.index.extended && fingers.middle.folded &&
+                fingers.ring.folded && fingers.pinky.folded) return 'DRAW';
+
+            if (fingers.index.extended && fingers.middle.extended &&
+                !fingers.ring.extended && !fingers.pinky.extended) return 'HOVER';
+
+            return 'PAUSE';
+        }
+
+        function stabilizeGesture(candidate) {
+            gestureHistory.push(candidate);
+            if (gestureHistory.length > 3) gestureHistory.shift();
+
+            const counts = new Map();
+            gestureHistory.forEach(value => counts.set(value, (counts.get(value) || 0) + 1));
+            let bestGesture = candidate;
+            let bestCount = 0;
+            counts.forEach((count, gesture) => {
+                if (count > bestCount) {
+                    bestCount = count;
+                    bestGesture = gesture;
+                }
+            });
+
+            // Require two matching frames out of the last three to ignore
+            // momentary landmark flicker while keeping response time low.
+            if (bestCount >= 2) stableGesture = bestGesture;
+            return stableGesture;
+        }
+
+        // Draw one rounded stroke on the drawing canvas.
+        function paintSegment(x1, y1, x2, y2, erase) {
+            dCtx.save();
+            dCtx.beginPath();
+            dCtx.moveTo(x1, y1);
+            dCtx.lineTo(x2, y2);
+            dCtx.globalCompositeOperation = erase ? 'destination-out' : 'source-over';
+            dCtx.lineWidth = erase ? Math.max(brushSize * 3, 18) : brushSize;
+            dCtx.lineCap = 'round';
+            dCtx.lineJoin = 'round';
+            if (erase) {
+                dCtx.shadowBlur = 0;
+            } else {
+                dCtx.strokeStyle = currentColor;
+                dCtx.shadowBlur = brushSize / 2;
+                dCtx.shadowColor = currentColor;
+            }
+            dCtx.stroke();
+            dCtx.restore();
+        }
+
+        function eraseAt(x, y) {
+            dCtx.save();
+            dCtx.globalCompositeOperation = 'destination-out';
+            dCtx.beginPath();
+            dCtx.arc(x, y, Math.max(brushSize * 1.5, 9), 0, Math.PI * 2);
+            dCtx.fill();
+            dCtx.restore();
+        }
+
+        // Orientation selection changes only the viewport/capture preference.
+        // Never rotate the camera frame in software: this prevents the portrait
+        // option from unexpectedly turning the live picture by 90 degrees.
+        function getCameraFrameTransform() {
+            return { rotate: false, clockwise: false };
+        }
+
+        // Fit the unrotated camera image with contain geometry. The entire image
+        // remains visible and keeps its source aspect ratio (no crop or stretch).
+        function drawCameraFrame(image) {
+            const sourceWidth = image.videoWidth || videoElement.videoWidth || image.width;
+            const sourceHeight = image.videoHeight || videoElement.videoHeight || image.height;
+            const canvasWidth = videoCanvas.width;
+            const canvasHeight = videoCanvas.height;
+
+            vCtx.save();
+            vCtx.clearRect(0, 0, canvasWidth, canvasHeight);
+            vCtx.fillStyle = '#020617';
+            vCtx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+            if (!sourceWidth || !sourceHeight || !canvasWidth || !canvasHeight) {
+                videoContentRect = { x: 0, y: 0, width: canvasWidth, height: canvasHeight };
+                vCtx.restore();
+                return;
+            }
+
+            const scale = Math.min(canvasWidth / sourceWidth, canvasHeight / sourceHeight);
+            const drawWidth = sourceWidth * scale;
+            const drawHeight = sourceHeight * scale;
+            const offsetX = (canvasWidth - drawWidth) / 2;
+            const offsetY = (canvasHeight - drawHeight) / 2;
+
+            videoContentRect = { x: offsetX, y: offsetY, width: drawWidth, height: drawHeight };
+            vCtx.drawImage(image, offsetX, offsetY, drawWidth, drawHeight);
+            vCtx.restore();
+        }
+
+        // Processing Loop
+        function onResults(results) {
+            drawCameraFrame(results.image);
+            uiCtx.clearRect(0, 0, uiCanvas.width, uiCanvas.height);
+
+            const statusDot = document.getElementById('statusDot');
+            const statusText = document.getElementById('statusText');
+
+            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                const landmarks = results.multiHandLandmarks[0];
+                const worldLandmarks = results.multiHandWorldLandmarks && results.multiHandWorldLandmarks[0]
+                    ? results.multiHandWorldLandmarks[0]
+                    : landmarks;
+                const handednessLabel = getHandednessLabel(results, 0);
+                if (!isPalmFacingCamera(landmarks, handednessLabel)) {
+                    // The back of the hand (or an edge-on palm) must not trigger
+                    // drawing, erasing, or clear-sheet commands.
+                    gestureHistory = [];
+                    stableGesture = 'PAUSE';
+                    lastX = null;
+                    lastY = null;
+                    lastGesture = null;
+                    statusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse';
+                    statusText.innerText = 'Алақанның ішкі жағын камераға қаратыңыз';
+                    return;
+                }
+
+                const rawGesture = detectGesture(landmarks, worldLandmarks, handednessLabel);
+                const gesture = stabilizeGesture(rawGesture);
+
+                // Use the center of the palm as the eraser point for a closed fist.
+                // Transform hand coordinates exactly like the preview if the camera
+                // image was rotated to match the chosen vertical/horizontal setting.
+                const cursorPoint = gesture === 'FIST' ? landmarks[9] : landmarks[8];
+                // Camera frames are no longer rotated in software, so MediaPipe's
+                // original normalized landmarks map directly into the contain-fit image.
+                const x = videoContentRect.x + cursorPoint.x * videoContentRect.width;
+                const y = videoContentRect.y + cursorPoint.y * videoContentRect.height;
+
+                if (gesture === 'CLEAR') {
+                    lastX = null;
+                    lastY = null;
+                    const now = Date.now();
+                    if (lastGesture !== 'CLEAR' && now - lastClearGestureAt >= CLEAR_GESTURE_COOLDOWN_MS) {
+                        clearCanvas();
+                        lastClearGestureAt = now;
+                        statusText.innerText = '🖐🏻 Бүкіл парақ тазартылды';
+                    } else {
+                        statusText.innerText = '🖐🏻 Алақан ашық — парақ тазаланды';
+                    }
+                    statusDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse';
+                    drawCursor(x, y, gesture);
+                } else if (gesture === 'DRAW' || gesture === 'FIST') {
+                    const shouldErase = gesture === 'FIST' || (gesture === 'DRAW' && isEraser);
+
+                    // Do not connect strokes when switching between paint and erase gestures.
+                    if (lastGesture !== gesture) {
+                        lastX = null;
+                        lastY = null;
+                    }
+
+                    drawCursor(x, y, gesture);
+                    if (shouldErase) {
+                        statusDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse';
+                        statusText.innerText = gesture === 'FIST'
+                            ? '✊ Жұдырық — сызықтар өшірілуде'
+                            : 'Өшіргіш қосулы...';
+                    } else {
+                        statusDot.className = 'w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse';
+                        statusText.innerText = 'Рисование...';
+                    }
+
+                    if (lastX !== null && lastY !== null) {
+                        paintSegment(lastX, lastY, x, y, shouldErase);
+                    } else if (shouldErase) {
+                        eraseAt(x, y);
+                    }
+                    lastX = x;
+                    lastY = y;
+                } else if (gesture === 'HOVER') {
+                    statusDot.className = 'w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse';
+                    statusText.innerText = 'Указатель (без рисования)';
+                    lastX = null;
+                    lastY = null;
+                    drawCursor(x, y, gesture);
+                } else {
+                    statusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse';
+                    statusText.innerText = 'Пауза';
+                    lastX = null;
+                    lastY = null;
+                    drawCursor(x, y, gesture);
+                }
+                lastGesture = gesture;
+            } else {
+                statusDot.className = 'w-2.5 h-2.5 rounded-full bg-red-500';
+                statusText.innerText = 'Рука не обнаружена';
+                lastX = null;
+                lastY = null;
+                lastGesture = null;
+                gestureHistory = [];
+                stableGesture = 'PAUSE';
+            }
+        }
+
+        // Draw Custom Glowing Cursor
+        function drawCursor(x, y, gesture) {
+            const erasing = gesture === 'FIST' || (gesture === 'DRAW' && isEraser);
+            uiCtx.save();
+            uiCtx.beginPath();
+            uiCtx.arc(x, y, erasing ? Math.max(brushSize * 1.5, 9) : brushSize / 2 + 4, 0, Math.PI * 2);
+
+            if (erasing) {
+                uiCtx.fillStyle = 'rgba(244, 63, 94, 0.18)';
+                uiCtx.strokeStyle = '#fb7185';
+                uiCtx.shadowBlur = 14;
+                uiCtx.shadowColor = '#fb7185';
+            } else if (gesture === 'DRAW') {
+                uiCtx.fillStyle = currentColor;
+                uiCtx.strokeStyle = '#ffffff';
+                uiCtx.shadowBlur = 15;
+                uiCtx.shadowColor = currentColor;
+            } else if (gesture === 'HOVER') {
+                uiCtx.fillStyle = 'rgba(59, 130, 246, 0.5)';
+                uiCtx.strokeStyle = '#ffffff';
+                uiCtx.shadowBlur = 10;
+                uiCtx.shadowColor = '#3b82f6';
+            } else if (gesture === 'CLEAR') {
+                uiCtx.fillStyle = 'rgba(244, 63, 94, 0.22)';
+                uiCtx.strokeStyle = '#fb7185';
+                uiCtx.shadowBlur = 14;
+                uiCtx.shadowColor = '#fb7185';
+            } else {
+                uiCtx.fillStyle = 'rgba(245, 158, 11, 0.4)';
+                uiCtx.strokeStyle = '#ffffff';
+                uiCtx.shadowBlur = 0;
+            }
+
+            uiCtx.fill();
+            uiCtx.lineWidth = 2;
+            uiCtx.stroke();
+            uiCtx.restore();
+        }
+
+        // Tracing Game Templates & Logic
+        function loadTracingShape() {
+            if (currentGameMode === 'tracing') {
+                drawTracingTemplate();
+            }
+        }
+
+        function drawTracingTemplate() {
+            tCtx.clearRect(0, 0, tracingCanvas.width, tracingCanvas.height);
+            const shape = document.getElementById('shapeSelect').value;
+            const cx = tracingCanvas.width / 2;
+            const cy = tracingCanvas.height / 2;
+            const scale = Math.min(tracingCanvas.width, tracingCanvas.height) * 0.35;
+
+            tCtx.save();
+            tCtx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+            tCtx.lineWidth = 6;
+            tCtx.setLineDash([12, 12]);
+            tCtx.beginPath();
+
+            if (shape === 'heart') {
+                for (let t = 0; t <= Math.PI * 2; t += 0.01) {
+                    const x = cx + scale * 0.8 * (16 * Math.sin(t) ** 3) / 16;
+                    const y = cy - scale * 0.8 * (13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t)) / 16;
+                    if (t === 0) tCtx.moveTo(x, y);
+                    else tCtx.lineTo(x, y);
+                }
+            } else if (shape === 'star') {
+                const spikes = 5;
+                const outerRadius = scale * 0.8;
+                const innerRadius = scale * 0.4;
+                let rot = Math.PI / 2 * 3;
+                let x = cx;
+                let y = cy;
+                let step = Math.PI / spikes;
+
+                tCtx.moveTo(cx, cy - outerRadius);
+                for (let i = 0; i < spikes; i++) {
+                    x = cx + Math.cos(rot) * outerRadius;
+                    y = cy + Math.sin(rot) * outerRadius;
+                    tCtx.lineTo(x, y);
+                    rot += step;
+
+                    x = cx + Math.cos(rot) * innerRadius;
+                    y = cy + Math.sin(rot) * innerRadius;
+                    tCtx.lineTo(x, y);
+                    rot += step;
+                }
+                tCtx.closePath();
+            } else if (shape === 'house') {
+                tCtx.rect(cx - scale*0.6, cy - scale*0.2, scale*1.2, scale*0.8);
+                tCtx.moveTo(cx - scale*0.7, cy - scale*0.2);
+                tCtx.lineTo(cx, cy - scale*0.8);
+                tCtx.lineTo(cx + scale*0.7, cy - scale*0.2);
+            } else if (shape === 'apple') {
+                tCtx.arc(cx, cy, scale * 0.6, 0, Math.PI * 2);
+                tCtx.moveTo(cx, cy - scale * 0.6);
+                tCtx.quadraticCurveTo(cx + scale * 0.2, cy - scale * 0.9, cx + scale * 0.4, cy - scale * 0.8);
+            } else if (shape === 'circle') {
+                tCtx.arc(cx, cy, scale * 0.7, 0, Math.PI * 2);
+            }
+
+            tCtx.stroke();
+            tCtx.restore();
+        }
+
+        function checkTracingAccuracy() {
+            const w = tracingCanvas.width;
+            const h = tracingCanvas.height;
+            if (w === 0 || h === 0) return;
+
+            const targetData = tCtx.getImageData(0, 0, w, h).data;
+            const userData = dCtx.getImageData(0, 0, w, h).data;
+
+            let targetPixels = 0;
+            let matchedPixels = 0;
+
+            for (let i = 3; i < targetData.length; i += 16) {
+                if (targetData[i] > 30) {
+                    targetPixels++;
+                    if (userData[i] > 30) {
+                        matchedPixels++;
+                    }
+                }
+            }
+
+            let percentage = targetPixels > 0 ? Math.round((matchedPixels / targetPixels) * 100) * 2.5 : 0;
+            percentage = Math.min(Math.max(percentage, 0), 100);
+
+            document.getElementById('scoreDisplay').innerText = `Точность: ${percentage}%`;
+        }
+
+        // Show the animated intro, then wait for a user tap before requesting camera access.
+        // Mobile Safari/Chrome are more reliable when getUserMedia starts from a button click.
+        window.addEventListener('load', () => {
+            const splash = document.getElementById('splashScreen');
+            const splashDuration = 2700;
+
+            setTimeout(() => {
+                splash.classList.add('splash-hide');
+                setTimeout(() => splash.remove(), 800);
+                resizeCanvases();
+            }, splashDuration);
+        });
+
+        // Release the camera when the visitor leaves the page.
+        window.addEventListener('pagehide', () => {
+            if (cameraFrameId !== null) cancelAnimationFrame(cameraFrameId);
+            if (videoStream) videoStream.getTracks().forEach(track => track.stop());
+        });
+    </script>
+</body>
+</html>

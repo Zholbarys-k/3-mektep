@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Madiar GAMES: КАМЕРА ЖЕКПЕ-ЖЕГІ 4.1 ULTIMATE SOUND</title>
+
+<!-- TensorFlow.js & Pose Detection -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection"></script>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Montserrat:wght@600;800&display=swap');
+
+* {
+    box-sizing: border-box;
+    user-select: none;
+}
+
+body {
+    margin: 0;
+    overflow: hidden;
+    background: #030308;
+    color: white;
+    font-family: 'Orbitron', 'Montserrat', sans-serif;
+}
+
+#game {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: radial-gradient(circle, #101025 0%, #030308 100%);
+}
+
+#camera {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1);
+    opacity: 0.45;
+    filter: contrast(1.1) brightness(0.9);
+}
+
+#canvas {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    transform: scaleX(-1);
+}
+
+/* ---------------- INTRO LOGO ---------------- */
+
+#intro-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #030308;
+    animation: introFadeOut 0.8s ease 2.8s forwards;
+}
+
+.intro-logo-container {
+    text-align: center;
+    animation: logoZoom 2.8s cubic-bezier(0.1, 0.9, 0.2, 1) forwards;
+}
+
+.intro-text {
+    font-size: 64px;
+    font-weight: 900;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    color: #ffffff;
+    text-shadow: 0 0 20px rgba(0, 234, 255, 0.8),
+                 0 0 40px rgba(0, 234, 255, 0.5),
+                 0 0 80px rgba(255, 0, 85, 0.5);
+}
+
+.intro-text span {
+    color: #ff0055;
+    text-shadow: 0 0 20px rgba(255, 0, 85, 0.9),
+                 0 0 40px rgba(255, 0, 85, 0.6);
+}
+
+.intro-sub {
+    margin-top: 15px;
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: 12px;
+    color: #00eaff;
+    text-transform: uppercase;
+    opacity: 0.9;
+}
+
+/* ---------------- HEADER & ROUNDS INFO ---------------- */
+
+#header-panel {
+    position: absolute;
+    top: 15px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 15;
+}
+
+#title {
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    color: #fff;
+    text-shadow: 0 0 12px rgba(255, 0, 85, 0.8), 0 0 25px rgba(0, 234, 255, 0.6);
+    background: rgba(0, 0, 0, 0.6);
+    padding: 6px 20px;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(8px);
+}
+
+#round-timer-box {
+    margin-top: 6px;
+    font-size: 16px;
+    font-weight: 800;
+    color: #ffaa00;
+    background: rgba(0, 0, 0, 0.7);
+    padding: 4px 15px;
+    border-radius: 12px;
+    border: 1px solid #ffaa00;
+}
+
+/* ---------------- HUD ---------------- */
+
+.hud {
+    position: absolute;
+    top: 20px;
+    width: 36%;
+    z-index: 10;
+    background: rgba(12, 14, 28, 0.8);
+    padding: 12px 15px;
+    border-radius: 16px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+}
+
+#hud1 { left: 20px; border-left: 4px solid #00eaff; }
+#hud2 { right: 20px; text-align: right; border-right: 4px solid #ff0055; }
+
+.playerName {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+#hud2 .playerName { justify-content: flex-end; }
+
+.barBox {
+    height: 14px;
+    margin-top: 6px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+    padding: 2px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.barFill {
+    height: 100%;
+    width: 100%;
+    border-radius: 5px;
+    transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+#health1 { background: linear-gradient(90deg, #0088ff, #00eaff); box-shadow: 0 0 8px #00eaff; }
+#health2 { background: linear-gradient(90deg, #ff0055, #ff5500); box-shadow: 0 0 8px #ff0055; }
+#energy1 { background: linear-gradient(90deg, #00ff88, #ffea00); box-shadow: 0 0 8px #00ff88; width: 0%; }
+#energy2 { background: linear-gradient(90deg, #ff5500, #ff0055); box-shadow: 0 0 8px #ff5500; width: 0%; }
+
+.sub-text { font-size: 10px; margin-top: 3px; color: #bbb; }
+.status-row { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; font-size: 12px; font-weight: 700; }
+
+#combo1 { color: #00eaff; }
+#combo2 { color: #ff0055; }
+.block-status { color: #00ff88; display: none; }
+
+/* ---------------- ACTION DISPLAY ---------------- */
+
+.action {
+    position: absolute;
+    bottom: 30px;
+    padding: 10px 20px;
+    background: rgba(10, 10, 20, 0.85);
+    border-radius: 30px;
+    font-size: 14px;
+    font-weight: 700;
+    z-index: 10;
+    backdrop-filter: blur(8px);
+    letter-spacing: 1px;
+}
+#action1 { left: 20px; border: 1px solid rgba(0, 234, 255, 0.4); color: #00eaff; }
+#action2 { right: 20px; border: 1px solid rgba(255, 0, 85, 0.4); color: #ff0055; }
+
+/* ---------------- START MENU OVERLAY ---------------- */
+
+#start-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(3, 3, 8, 0.92);
+    backdrop-filter: blur(15px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s ease;
+}
+
+#start-screen.active { opacity: 1; pointer-events: auto; }
+
+.menu-title { font-size: 30px; font-weight: 900; margin-bottom: 25px; text-shadow: 0 0 20px #ff0055; text-align: center; letter-spacing: 2px; }
+
+.menu-btn {
+    padding: 18px 40px;
+    margin: 10px;
+    border: none;
+    border-radius: 40px;
+    background: linear-gradient(135deg, #00eaff, #0088ff);
+    color: #000;
+    font-size: 18px;
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 900;
+    letter-spacing: 1px;
+    cursor: pointer;
+    box-shadow: 0 0 20px rgba(0, 234, 255, 0.5);
+    transition: all 0.3s ease;
+}
+.menu-btn:hover:not(:disabled) { transform: scale(1.05); box-shadow: 0 0 35px rgba(0, 234, 255, 0.8); }
+.menu-btn.ai-btn { background: linear-gradient(135deg, #ff0055, #ff5500); color: #fff; box-shadow: 0 0 20px rgba(255, 0, 85, 0.5); }
+.menu-btn:disabled { background: #333; color: #777; box-shadow: none; cursor: not-allowed; }
+
+#loading-status { margin-top: 20px; font-size: 14px; color: #00eaff; letter-spacing: 1px; }
+
+/* INTRO ANIMATIONS */
+@keyframes logoZoom {
+    0% { transform: scale(0.7); opacity: 0; filter: blur(10px); }
+    50% { transform: scale(1.05); opacity: 1; filter: blur(0px); }
+    100% { transform: scale(1); opacity: 1; }
+}
+@keyframes introFadeOut {
+    0% { opacity: 1; visibility: visible; }
+    100% { opacity: 0; visibility: hidden; }
+}
+
+/* ---------------- COUNTDOWN ---------------- */
+
+#countdown {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 120px;
+    font-weight: 900;
+    z-index: 25;
+    color: #fff;
+    text-shadow: 0 0 30px #ff0055, 0 0 60px #ff0055;
+    display: none;
+}
+
+/* ---------------- STATS & WINNER OVERLAY ---------------- */
+
+#winner {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    font-size: 24px;
+    font-weight: 900;
+    z-index: 30;
+    display: none;
+    background: rgba(10, 10, 22, 0.96);
+    padding: 35px 50px;
+    border-radius: 24px;
+    border: 2px solid #00eaff;
+    box-shadow: 0 0 50px rgba(0, 234, 255, 0.5);
+    backdrop-filter: blur(12px);
+    width: 450px;
+}
+
+.stats-container {
+    margin: 15px 0;
+    font-size: 14px;
+    text-align: left;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 15px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.stats-row-item {
+    display: flex;
+    justify-content: space-between;
+    margin: 8px 0;
+}
+
+#winner button {
+    margin-top: 15px;
+    padding: 14px 30px;
+    font-size: 16px;
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 800;
+    background: linear-gradient(135deg, #00eaff, #0088ff);
+    border: none;
+    border-radius: 30px;
+    cursor: pointer;
+    color: #000;
+    box-shadow: 0 0 20px rgba(0, 234, 255, 0.5);
+}
+
+/* ---------------- DAMAGE FLOATING TEXT ---------------- */
+
+.damage {
+    position: absolute;
+    font-size: 42px;
+    font-weight: 900;
+    color: #ff0055;
+    text-shadow: 0 0 10px #ff0055, 0 0 20px #000;
+    z-index: 20;
+    animation: damageAnim 0.7s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+    pointer-events: none;
+}
+
+@keyframes damageAnim {
+    0% { opacity: 0; transform: translateY(20px) scale(0.5); }
+    30% { opacity: 1; transform: translateY(-20px) scale(1.3); }
+    100% { opacity: 0; transform: translateY(-80px) scale(1); }
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="game">
+
+    <video id="camera" autoplay playsinline></video>
+    <canvas id="canvas"></canvas>
+
+    <!-- ИНТРО ЛОГОТИП ЖӘНЕ ДАУЫС -->
+    <div id="intro-screen">
+        <div class="intro-logo-container">
+            <div class="intro-text">Madiar <span>GAMES</span></div>
+            <div class="intro-sub">Madiyar creator</div>
+        </div>
+    </div>
+
+    <div id="header-panel">
+        <div id="title">🔥 Madiar GAMES: 3 РАУНД</div>
+        <div id="round-timer-box">РАУНД 1/3 | ⏳ 60с</div>
+    </div>
+
+    <!-- 1-ОЙЫНШЫ -->
+    <div class="hud" id="hud1">
+        <div class="playerName">
+            <span style="color:#00eaff;">🔵</span> <span id="p1-name">1-ОЙЫНШЫ</span> (Жеңіс: <span id="wins1">0</span>)
+        </div>
+        <div class="barBox"><div class="barFill" id="health1"></div></div>
+        <div class="sub-text">⚡ Энергия (Супер-атакалар):</div>
+        <div class="barBox"><div class="barFill" id="energy1"></div></div>
+        <div class="status-row">
+            <div class="combo-text" id="combo1">Комбо: x0</div>
+            <div class="block-status" id="block1">🛡️ БЛОК</div>
+        </div>
+    </div>
+
+    <!-- 2-ОЙЫНШЫ / ИИ -->
+    <div class="hud" id="hud2">
+        <div class="playerName">
+            <span id="p2-name-label">2-ОЙЫНШЫ</span> (Жеңіс: <span id="wins2">0</span>) <span style="color:#ff0055;">🔴</span>
+        </div>
+        <div class="barBox"><div class="barFill" id="health2"></div></div>
+        <div class="sub-text">⚡ Энергия:</div>
+        <div class="barBox"><div class="barFill" id="energy2"></div></div>
+        <div class="status-row">
+            <div class="block-status" id="block2">🛡️ БЛОК</div>
+            <div class="combo-text" id="combo2">Комбо: x0</div>
+        </div>
+    </div>
+
+    <div class="action" id="action1">🔵 Күтілуде...</div>
+    <div class="action" id="action2">🔴 Күтілуде...</div>
+
+    <div id="countdown">3</div>
+
+    <!-- СТАТИСТИКА ЖӘНЕ РАУНД НӘТИЖЕСІ -->
+    <div id="winner">
+        <div id="winnerText">🏆 РАУНД АЯҚТАЛДЫ!</div>
+        <div class="stats-container" id="stats-content"></div>
+        <button id="next-round-btn">➡ КЕЛЕСІ РАУНД</button>
+    </div>
+
+    <!-- МӘЗІР -->
+    <div id="start-screen">
+        <div class="menu-title">🥊 РЕЖИМДІ ТАҢДАҢЫЗ</div>
+        <button class="menu-btn" id="btn-pvp" disabled onclick="startGameMode('pvp')">👥 2 ОЙЫНШЫ (КАМЕРА)</button>
+        <button class="menu-btn ai-btn" id="btn-ai" disabled onclick="startGameMode('ai')">🤖 БОЙ С ИИ (РОБОТҚА ҚАРСЫ)</button>
+        <div id="loading-status">⚡ ИИ модель жүктелуде, күте тұрыңыз...</div>
+    </div>
+
+</div>
+
+<script>
+
+const video = document.getElementById("camera");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+/* ---------------- AUDIO & SPEECH SYNTHESIS ---------------- */
+let audioCtx = null;
+
+function initAudio() {
+    if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+    }
+}
+
+function speakEraStudio() {
+    if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel(); // Алдыңғы дауыстарды тазарту
+        let utterance = new SpeechSynthesisUtterance("Madiar Games");
+        utterance.rate = 0.9;
+        utterance.pitch = 0.8;
+        utterance.volume = 1.0;
+        window.speechSynthesis.speak(utterance);
+    }
+}
+
+function playSound(type) {
+    try {
+        initAudio();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+
+        if (type === 'hit') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(150, now);
+            osc.frequency.exponentialRampToValueAtTime(40, now + 0.15);
+            gain.gain.setValueAtTime(0.4, now);
+            gain.gain.linearRampToValueAtTime(0.01, now + 0.15);
+            osc.start(now);
+            osc.stop(now + 0.15);
+        } else if (type === 'super') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(300, now);
+            osc.frequency.exponentialRampToValueAtTime(800, now + 0.4);
+            gain.gain.setValueAtTime(0.5, now);
+            gain.gain.linearRampToValueAtTime(0.01, now + 0.4);
+            osc.start(now);
+            osc.stop(now + 0.4);
+        } else if (type === 'block') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(400, now);
+            osc.frequency.setValueAtTime(600, now + 0.1);
+            gain.gain.setValueAtTime(0.3, now);
+            gain.gain.linearRampToValueAtTime(0.01, now + 0.2);
+            osc.start(now);
+            osc.stop(now + 0.2);
+        }
+    } catch(e) {}
+}
+
+/* ---------------- GAME STATE ---------------- */
+let gameMode = 'pvp'; 
+let currentRound = 1;
+let maxRounds = 3;
+let roundWins = [0, 0]; 
+
+let health = [100, 100];
+let energy = [0, 0]; 
+let combo = [0, 0];
+let isBlocking = [false, false];
+
+let stats = {
+    hits: [0, 0],
+    supers: [0, 0],
+    totalDamageDealt: [0, 0]
+};
+
+let lastAttack = [0, 0];
+let lastCombo = [0, 0];
+let previousKeypoints = [null, null];
+
+let gameStarted = false;
+let countdownFinished = false;
+let roundTimer = 60;
+let timerInterval = null;
+
+let projectiles = [];
+let detector = null;
+
+const ATTACK_COOLDOWN = 250; 
+const COMBO_TIMEOUT = 1800;
+const HIT_SPEED_THRESHOLD = 8;  
+const HIT_DISTANCE = 220;       
+
+/* ---------------- PRELOAD MODEL & INTRO ---------------- */
+async function initModel() {
+    const statusText = document.getElementById("loading-status");
+    const btnPvp = document.getElementById("btn-pvp");
+    const btnAi = document.getElementById("btn-ai");
+    const startScreen = document.getElementById("start-screen");
+
+    // Интро кезінде дауысты іске қосу
+    setTimeout(() => {
+        speakEraStudio();
+    }, 300);
+
+    setTimeout(() => {
+        startScreen.classList.add("active");
+    }, 2800);
+
+    try {
+        statusText.textContent = "ИИ модель инициализациялануда...";
+        detector = await poseDetection.createDetector(
+            poseDetection.SupportedModels.MoveNet,
+            {
+                modelType: poseDetection.movenet.modelType.MULTIPOSE_LIGHTNING,
+                enableSmoothing: true,
+                trackerType: "boundingBox"
+            }
+        );
+        statusText.textContent = "Модель дайын! Режимді таңдаңыз.";
+        btnPvp.disabled = false;
+        btnAi.disabled = false;
+    } catch (err) {
+        console.error(err);
+        statusText.textContent = "Қате орын алды! Бетті жаңартыңыз.";
+    }
+}
+
+initModel();
+
+async function startGameMode(mode) {
+    initAudio(); // Батырманы басқан кезде браузердің аудио рұқсатын беру
+    gameMode = mode;
+    if (mode === 'ai') {
+        document.getElementById("p2-name-label").textContent = "ИИ РОБОТ";
+    } else {
+        document.getElementById("p2-name-label").textContent = "2-ОЙЫНШЫ";
+    }
+
+    document.getElementById("start-screen").style.display = "none";
+    await startCamera();
+    startCountdown();
+}
+
+async function startCamera() {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+            video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "user" },
+            audio: false
+        });
+        video.srcObject = stream;
+        await new Promise((resolve) => { video.onloadedmetadata = () => resolve(); });
+        await video.play();
+        canvas.width = video.videoWidth || 1280;
+        canvas.height = video.videoHeight || 720;
+    } catch (error) {
+        console.error(error);
+        alert("Камераны қосу мүмкін болмады.");
+    }
+}
+
+function startCountdown() {
+    const count = document.getElementById("countdown");
+    count.style.display = "block";
+    let number = 3;
+    count.textContent = number;
+
+    const timer = setInterval(() => {
+        number--;
+        if (number > 0) {
+            count.textContent = number;
+        } else {
+            clearInterval(timer);
+            count.textContent = `РАУНД ${currentRound}!`;
+            setTimeout(() => {
+                count.style.display = "none";
+                resetRoundState();
+                gameStarted = true;
+                countdownFinished = true;
+                startRoundTimer();
+                detect();
+            }, 800);
+        }
+    }, 1000);
+}
+
+function startRoundTimer() {
+    roundTimer = 60;
+    updateTimerDisplay();
+    clearInterval(timerInterval);
+
+    timerInterval = setInterval(() => {
+        if (!gameStarted) return;
+        roundTimer--;
+        updateTimerDisplay();
+
+        if (roundTimer <= 0) {
+            clearInterval(timerInterval);
+            let winP = health[0] >= health[1] ? 0 : 1;
+            endRound(winP, "УАҚЫТ БІТКІ! ЖАН БОЙЫНША");
+        }
+    }, 1000);
+}
+
+function updateTimerDisplay() {
+    document.getElementById("round-timer-box").textContent = `РАУНД ${currentRound}/${maxRounds} | ⏳ ${roundTimer}с`;
+}
+
+function resetRoundState() {
+    health = [100, 100];
+    energy = [0, 0];
+    combo = [0, 0];
+    projectiles = [];
+    stats = { hits: [0, 0], supers: [0, 0], totalDamageDealt: [0, 0] };
+    updateHUD();
+}
+
+function distance(a, b) {
+    if (!a || !b) return Infinity;
+    const dx = a.x - b.x;
+    const dy = a.y - b.y;
+    return Math.sqrt(dx * dx + dy * dy);
+}
+
+function getPlayerCenter(keypoints) {
+    const validPoints = [0, 5, 6, 11, 12].map(i => keypoints[i]).filter(p => p && p.score > 0.15);
+    if (validPoints.length === 0) return null;
+    const sum = validPoints.reduce((acc, p) => ({ x: acc.x + p.x, y: acc.y + p.y }), { x: 0, y: 0 });
+    return { x: sum.x / validPoints.length, y: sum.y / validPoints.length };
+}
+
+/* ---------------- ATTACK & DAMAGE ---------------- */
+function attack(player, type, damage, isSuper = false) {
+    if (!gameStarted) return;
+
+    const now = performance.now();
+    if (!isSuper && now - lastAttack[player] < ATTACK_COOLDOWN) return;
+
+    if (!isSuper) {
+        lastAttack[player] = now;
+        if (now - lastCombo[player] > COMBO_TIMEOUT) combo[player] = 0;
+        combo[player]++;
+        lastCombo[player] = now;
+        energy[player] = Math.min(100, energy[player] + 12);
+        stats.hits[player]++;
+        playSound('hit');
+    } else {
+        stats.supers[player]++;
+        playSound('super');
+    }
+
+    const enemy = player === 0 ? 1 : 0;
+    let finalDmg = damage;
+
+    if (isBlocking[enemy]) {
+        finalDmg = Math.round(damage * 0.2);
+        type += " (БЛОК!)";
+        playSound('block');
+    }
+
+    health[enemy] -= finalDmg;
+    if (health[enemy] < 0) health[enemy] = 0;
+    stats.totalDamageDealt[player] += finalDmg;
+
+    updateHUD();
+    document.getElementById(player === 0 ? "action1" : "action2").textContent = type;
+    showDamage(enemy, finalDmg, isSuper);
+
+    if (health[enemy] <= 0) {
+        endRound(player, (player === 0 ? "🔵 1-ОЙЫНШЫ" : (gameMode === 'ai' ? "🤖 ИИ РОБОТ" : "🔴 2-ОЙЫНШЫ")) + " РАУНДТЫ ЖЕҢДІ!");
+    }
+}
+
+function shootSuperAttack(player, startPos, targetPos, type) {
+    if (energy[player] < 100) return; 
+    energy[player] = 0; 
+    updateHUD();
+
+    let color = player === 0 ? "#00eaff" : "#ff0055";
+    let nameText = "";
+    let dmg = 35;
+
+    if (type === 'sphere') { nameText = "💥 ЭНЕРГО ШАР!"; color = "#00ff88"; }
+    else if (type === 'flame') { nameText = "🔥 ОТТЫ ТЫНЫС!"; color = "#ff5500"; dmg = 40; }
+    else if (type === 'lightning') { nameText = "⚡ НАЙЗАҒАЙ!"; color = "#ffff00"; dmg = 45; }
+    else if (type === 'laser') { nameText = "🧊 МҰЗДЫ ЛАЗЕР!"; color = "#00d9ff"; dmg = 38; }
+
+    projectiles.push({
+        x: startPos.x, y: startPos.y,
+        targetX: targetPos.x, targetY: targetPos.y,
+        player: player, speed: 28, radius: 40,
+        kind: type, color: color, damage: dmg
+    });
+
+    document.getElementById(player === 0 ? "action1" : "action2").textContent = `СУПЕР: ${nameText}`;
+}
+
+function showDamage(targetPlayer, damage, isSuper) {
+    const element = document.createElement("div");
+    element.className = "damage";
+    element.textContent = (isSuper ? "⚡ -" : "-") + damage;
+    if(isSuper) element.style.color = "#ffaa00";
+
+    let leftPercent = targetPlayer === 0 ? 25 : 70;
+    element.style.left = leftPercent + "%";
+    element.style.top = (35 + Math.random() * 10) + "%";
+    document.getElementById("game").appendChild(element);
+    setTimeout(() => element.remove(), 700);
+}
+
+function updateHUD() {
+    document.getElementById("health1").style.width = health[0] + "%";
+    document.getElementById("health2").style.width = health[1] + "%";
+    document.getElementById("energy1").style.width = energy[0] + "%";
+    document.getElementById("energy2").style.width = energy[1] + "%";
+    document.getElementById("combo1").textContent = "Комбо: x" + combo[0];
+    document.getElementById("combo2").textContent = "Комбо: x" + combo[1];
+    document.getElementById("wins1").textContent = roundWins[0];
+    document.getElementById("wins2").textContent = roundWins[1];
+}
+
+/* ---------------- ROUND END & STATS ---------------- */
+function endRound(winnerPlayer, msg) {
+    gameStarted = false;
+    clearInterval(timerInterval);
+    roundWins[winnerPlayer]++;
+    updateHUD();
+
+    const winnerBox = document.getElementById("winner");
+    const winnerText = document.getElementById("winnerText");
+    const statsContent = document.getElementById("stats-content");
+    const nextBtn = document.getElementById("next-round-btn");
+
+    winnerText.innerHTML = `🏆 ${msg}`;
+
+    let p2Label = gameMode === 'ai' ? 'ИИ Робот' : '2-Ойыншы';
+    statsContent.innerHTML = `
+        <div style="font-weight:bold; color:#00eaff; margin-bottom:8px; text-align:center;">📊 РАУНД СТАТИСТИКАСЫ</div>
+        <div class="stats-row-item"><span>Соққылар (1-Ойыншы):</span> <span><b>${stats.hits[0]}</b></span></div>
+        <div class="stats-row-item"><span>Соққылар (${p2Label}):</span> <span><b>${stats.hits[1]}</b></span></div>
+        <div class="stats-row-item"><span>Супер-атакалар (1 / 2):</span> <span><b>${stats.supers[0]} / ${stats.supers[1]}</b></span></div>
+        <div class="stats-row-item"><span>Қалған Жан (1-Ойыншы):</span> <span><b>${health[0]}%</b></span></div>
+        <div class="stats-row-item"><span>Қалған Жан (${p2Label}):</span> <span><b>${health[1]}%</b></span></div>
+    `;
+
+    if (roundWins[0] >= 2 || roundWins[1] >= 2 || currentRound >= maxRounds) {
+        let finalWinner = roundWins[0] > roundWins[1] ? "🔵 1-ОЙЫНШЫ" : (gameMode === 'ai' ? "🤖 ИИ РОБОТ" : "🔴 2-ОЙЫНШЫ");
+        winnerText.innerHTML = `🏆 ОЙЫН АЯҚТАЛДЫ!<br>${finalWinner} ЧЕМПИОН!`;
+        nextBtn.textContent = "🔄 БАСЫНАН БАСТАУ";
+        nextBtn.onclick = () => location.reload();
+    } else {
+        nextBtn.textContent = "➡ КЕЛЕСІ РАУНД";
+        nextBtn.onclick = () => {
+            currentRound++;
+            winnerBox.style.display = "none";
+            startCountdown();
+        };
+    }
+    winnerBox.style.display = "block";
+}
+
+/* ---------------- SKELETON RENDER ---------------- */
+function drawSkeleton(keypoints, player) {
+    const mainColor = player === 0 ? "#00eaff" : "#ff0055";
+    ctx.save();
+    ctx.strokeStyle = mainColor;
+    ctx.fillStyle = mainColor;
+    ctx.lineWidth = 5;
+    ctx.shadowColor = mainColor;
+    ctx.shadowBlur = 12;
+
+    const connections = [
+        [0, 1], [0, 2], [1, 3], [2, 4],
+        [5, 6], [5, 7], [7, 9], [6, 8], [8, 10],
+        [5, 11], [6, 12], [11, 12],
+        [11, 13], [13, 15], [12, 14], [14, 16]
+    ];
+
+    for (const [aIndex, bIndex] of connections) {
+        const a = keypoints[aIndex];
+        const b = keypoints[bIndex];
+        if (!a || !b || a.score < 0.15 || b.score < 0.15) continue;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+    }
+
+    for (const point of keypoints) {
+        if (!point || point.score < 0.15) continue;
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, 6, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.restore();
+}
+
+function updateAndDrawProjectiles() {
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+        let p = projectiles[i];
+        let dx = p.targetX - p.x;
+        let dy = p.targetY - p.y;
+        let dist = Math.sqrt(dx * dx + dy * dy);
+
+        if (dist < p.speed) {
+            attack(p.player, `⚡ ${p.kind.toUpperCase()} СОҚҚЫСЫ!`, p.damage, true);
+            projectiles.splice(i, 1);
+        } else {
+            p.x += (dx / dist) * p.speed;
+            p.y += (dy / dist) * p.speed;
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+            ctx.fillStyle = p.color;
+            ctx.shadowColor = p.color;
+            ctx.shadowBlur = 30;
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.radius * 0.5, 0, Math.PI * 2);
+            ctx.fillStyle = "#ffffff";
+            ctx.fill();
+            ctx.restore();
+        }
+    }
+}
+
+/* ---------------- AI LOGIC ---------------- */
+let aiLastMove = 0;
+function updateAIBot(aiKeypoints, playerIndex, enemyCenter) {
+    if (!gameStarted) return;
+    const now = performance.now();
+    
+    if (now - aiLastMove > 1200) {
+        aiLastMove = now;
+        let rand = Math.random();
+
+        if (energy[playerIndex] >= 100 && rand < 0.5) {
+            let aiCenter = getPlayerCenter(aiKeypoints);
+            if (aiCenter) {
+                let attacksList = ['sphere', 'flame', 'lightning', 'laser'];
+                let chosen = attacksList[Math.floor(Math.random() * attacksList.length)];
+                shootSuperAttack(playerIndex, aiCenter, enemyCenter, chosen);
+            }
+        } else if (rand < 0.7) {
+            attack(playerIndex, "🤖 ИИ СОҚҚЫСЫ!", 7, false);
+        } else {
+            isBlocking[playerIndex] = true;
+            document.getElementById("block2").style.display = "block";
+            setTimeout(() => {
+                isBlocking[playerIndex] = false;
+                document.getElementById("block2").style.display = "none";
+            }, 1000);
+        }
+    }
+}
+
+/* ---------------- TRACKING & HIT DETECTION ---------------- */
+function detectAttacks(detectedPoses) {
+    if (detectedPoses.length === 0) return;
+
+    let currentPlayers = detectedPoses.map(p => p.keypoints);
+    
+    if (gameMode === 'ai') {
+        let p0 = currentPlayers[0];
+        let p1Generated = generateAIPose(p0); 
+        let assignedPlayers = [p0, p1Generated];
+        processPlayerLogic(assignedPlayers);
+    } else {
+        if (currentPlayers.length < 2) return;
+        currentPlayers.sort((a, b) => {
+            const ac = getPlayerCenter(a);
+            const bc = getPlayerCenter(b);
+            return (ac ? ac.x : 0) - (bc ? bc.x : 0);
+        });
+        let assignedPlayers = [currentPlayers[0], currentPlayers[1]];
+        processPlayerLogic(assignedPlayers);
+    }
+}
+
+function generateAIPose(enemyKeypoints) {
+    let enemyCenter = getPlayerCenter(enemyKeypoints);
+    let fakeX = enemyCenter ? enemyCenter.x - 300 : 400;
+    let keypoints = [];
+    for(let i=0; i<=16; i++) {
+        keypoints[i] = { x: fakeX + (i*5), y: 200 + (i*10), score: 0.9 };
+    }
+    updateAIBot(keypoints, 1, enemyCenter);
+    return keypoints;
+}
+
+function processPlayerLogic(assignedPlayers) {
+    assignedPlayers.forEach((currentPerson, i) => {
+        drawSkeleton(currentPerson, i);
+
+        const enemyIndex = i === 0 ? 1 : 0;
+        const enemyPerson = assignedPlayers[enemyIndex];
+        const enemyCenter = getPlayerCenter(enemyPerson);
+        
+        if (!enemyCenter) return;
+
+        if (!previousKeypoints[i]) {
+            previousKeypoints[i] = JSON.parse(JSON.stringify(currentPerson));
+            return;
+        }
+
+        const prevPerson = previousKeypoints[i];
+        let leftWrist = currentPerson[9];
+        let rightWrist = currentPerson[10];
+        let nose = currentPerson[0];
+        let prevNose = prevPerson[0];
+
+        let leftShoulder = currentPerson[5];
+        let rightShoulder = currentPerson[6];
+        if (leftWrist && rightWrist && leftShoulder && rightShoulder) {
+            let distL = distance(leftWrist, leftShoulder);
+            let distR = distance(rightWrist, rightShoulder);
+            if (distL < 90 && distR < 90) {
+                isBlocking[i] = true;
+                document.getElementById(i === 0 ? "block1" : "block2").style.display = "block";
+            } else {
+                isBlocking[i] = false;
+                document.getElementById(i === 0 ? "block1" : "block2").style.display = "none";
+            }
+        }
+
+        if (leftWrist && rightWrist && energy[i] >= 100 && distance(leftWrist, rightWrist) < 75) {
+            let chestPos = { x: (leftWrist.x + rightWrist.x)/2, y: (leftWrist.y + rightWrist.y)/2 };
+            shootSuperAttack(i, chestPos, enemyCenter, 'sphere');
+            return;
+        }
+
+        if (nose && prevNose && energy[i] >= 100 && distance(nose, prevNose) > 28) {
+            shootSuperAttack(i, nose, enemyCenter, 'flame');
+            return;
+        }
+
+        if (rightWrist && energy[i] >= 100 && rightWrist.y < currentPerson[6].y - 50) {
+            shootSuperAttack(i, rightWrist, enemyCenter, 'lightning');
+            return;
+        }
+
+        if (leftWrist && rightWrist && energy[i] >= 100 && distance(leftWrist, rightWrist) > 350) {
+            shootSuperAttack(i, leftWrist, enemyCenter, 'laser');
+            return;
+        }
+
+        const parts = [
+            { id: 9, name: "👊 СОЛ ҚОЛ СОҚҚЫСЫ!", damage: 5 },
+            { id: 10, name: "👊 ОҢ ҚОЛ СОҚҚЫСЫ!", damage: 5 },
+            { id: 15, name: "🦵 СОЛ АЯҚ СОҚҚЫСЫ!", damage: 8 },
+            { id: 16, name: "🦵 ОҢ АЯҚ СОҚҚЫСЫ!", damage: 8 },
+            { id: 0, name: "🧠 БАСПЕН СОҚҚЫ!", damage: 7 }
+        ];
+
+        for (const part of parts) {
+            const currPoint = currentPerson[part.id];
+            const prevPoint = prevPerson[part.id];
+
+            if (currPoint && prevPoint && currPoint.score > 0.15 && prevPoint.score > 0.15) {
+                const speed = distance(currPoint, prevPoint);
+                const distToEnemy = distance(currPoint, enemyCenter);
+
+                if (speed > HIT_SPEED_THRESHOLD && distToEnemy < HIT_DISTANCE) {
+                    attack(i, part.name, part.damage, false);
+                    break; 
+                }
+            }
+        }
+        previousKeypoints[i] = JSON.parse(JSON.stringify(currentPerson));
+    });
+}
+
+async function detect() {
+    if (!detector || !gameStarted) return;
+
+    const poses = await detector.estimatePoses(video, {
+        maxPoses: gameMode === 'ai' ? 1 : 2,
+        flipHorizontal: true
+    });
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let validPoses = poses.filter(p => p.score > 0.15);
+
+    if (countdownFinished && (validPoses.length >= (gameMode === 'ai' ? 1 : 2))) {
+        detectAttacks(validPoses);
+    } else {
+        validPoses.forEach((pose, index) => {
+            drawSkeleton(pose.keypoints, index);
+        });
+    }
+
+    updateAndDrawProjectiles();
+
+    if (validPoses.length === 0) {
+        document.getElementById("action1").textContent = "🔵 Ойыншы ізделуде...";
+    } else {
+        document.getElementById("action1").textContent = "🔵 Соққыға дайын!";
+    }
+
+    requestAnimationFrame(detect);
+}
+
+</script>
+</body>
+</html>

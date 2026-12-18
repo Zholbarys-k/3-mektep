@@ -1,0 +1,29 @@
+{
+  "site": "3-Мектеп Project Hub",
+  "projects": [
+    {
+      "slug": "air-paint",
+      "title": "Air-Paint 3D",
+      "file": "projects/air-paint/index.html",
+      "algorithm": "algorithms/air-paint.html"
+    },
+    {
+      "slug": "fighting",
+      "title": "Madiar GAMES — Fighting",
+      "file": "projects/fighting/index.html",
+      "algorithm": "algorithms/fighting.html"
+    },
+    {
+      "slug": "snake",
+      "title": "Ақылды жылан",
+      "file": "projects/snake/index.html",
+      "algorithm": "algorithms/snake.html"
+    },
+    {
+      "slug": "simulator",
+      "title": "Виртуалды ұшақ симуляторы",
+      "file": "projects/simulator/index.html",
+      "algorithm": "algorithms/simulator.html"
+    }
+  ]
+}
