@@ -1,26 +1,128 @@
 <!DOCTYPE html>
-<html lang="kk"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#080d1b"><meta name="description" content="3-Мектеп оқушыларының интерактивті цифрлық жобалары."><title>3-Мектеп | Жобалар платформасы</title><link rel="stylesheet" href="assets/site.css"></head>
-<body><div class="wrap"><header class="topbar"><a class="brand" href="index.html"><span class="brand-mark">3</span><span>3-МЕКТЕП<br><small style="color:var(--muted);font:700 9px Manrope;letter-spacing:.18em">PROJECT HUB</small></span></a><a class="top-link" href="#projects">ЖОБАЛАРҒА ӨТУ ↓</a></header>
-<main><section class="hero"><div><span class="eyebrow"><i></i> Мектептің цифрлық жобалар жинағы</span><h1><span class="gradient">3-Мектеп</span><br>жобалар әлемі</h1><p class="lead">Оқушылар жасаған интерактивті жобалар бір платформада. Әр жобаны жеке ашып көріңіз немесе оның жұмыс алгоритмімен танысыңыз.</p><div class="hero-actions"><a class="btn primary" href="#projects">Жобаларды көру <span>→</span></a><a class="btn secondary" href="README.md">Платформа туралы</a></div></div><div class="hero-art" aria-hidden="true"><div class="orb"></div><div class="orb-label">IDEAS<br>IN ACTION</div></div></section>
-<section class="stats" aria-label="Платформа статистикасы"><div class="stat"><strong>04</strong><span>Дайын жоба</span></div><div class="stat"><strong>04</strong><span>Жеке алгоритм</span></div><div class="stat"><strong>01</strong><span>Ортақ платформа</span></div></section>
-<section id="projects"><div class="section-head"><div><div class="mini-title">ЖОБАЛАР КАТАЛОГЫ</div><h2>Барлық жобалар</h2></div><p>Жобаны іске қосыңыз немесе алгоритмін оқыңыз.</p></div><div class="project-grid"><article class="project-card" style="--glow:rgba(117,115,255,.24)">
- <div class="card-top"><span class="number">PROJECT 01</span><span class="project-icon" aria-hidden="true">🎨</span></div>
- <h3>Air-Paint 3D</h3><p>Камера арқылы қол қимылын танып, экрандағы Canvas бетіне жанаспай сурет салуға мүмкіндік береді. Еркін сурет салу және дайын пішінді бастырып салу режимдері бар.</p><div class="chips"><span class="chip">MediaPipe Hands</span><span class="chip">Canvas API</span><span class="chip">JavaScript</span></div>
- <div class="card-actions"><a class="btn primary" href="projects/air-paint/index.html">▶ Жобаны ашу</a><a class="btn secondary" href="algorithms/air-paint.html">Алгоритмі ↗</a></div>
-</article>
-<article class="project-card" style="--glow:rgba(255,70,115,.22)">
- <div class="card-top"><span class="number">PROJECT 02</span><span class="project-icon" aria-hidden="true">🥊</span></div>
- <h3>Madiar GAMES — Fighting</h3><p>MoveNet моделі ойыншылардың дене нүктелерін анықтайды. Қол, аяқ және бас қозғалыстары соққыға, ал арнайы қалыптар қорғаныс пен супер шабуылдарға айналады.</p><div class="chips"><span class="chip">TensorFlow.js</span><span class="chip">MoveNet Pose</span><span class="chip">Web Camera</span></div>
- <div class="card-actions"><a class="btn primary" href="projects/fighting/index.html">▶ Жобаны ашу</a><a class="btn secondary" href="algorithms/fighting.html">Алгоритмі ↗</a></div>
-</article>
-<article class="project-card" style="--glow:rgba(75,205,133,.2)">
- <div class="card-top"><span class="number">PROJECT 03</span><span class="project-icon" aria-hidden="true">🐍</span></div>
- <h3>Ақылды жылан</h3><p>Ойыншы жыланды басқарып, алма жинайды. Белгілі бір алма санынан кейін математикалық және жалпы білім сұрақтары шығады; дұрыс жауап ұпай береді, қате жауап өмірді азайтады.</p><div class="chips"><span class="chip">HTML Canvas</span><span class="chip">JavaScript</span><span class="chip">Keyboard Events</span></div>
- <div class="card-actions"><a class="btn primary" href="projects/snake/index.html">▶ Жобаны ашу</a><a class="btn secondary" href="algorithms/snake.html">Алгоритмі ↗</a></div>
-</article>
-<article class="project-card" style="--glow:rgba(57,167,255,.2)">
- <div class="card-top"><span class="number">PROJECT 04</span><span class="project-icon" aria-hidden="true">✈️</span></div>
- <h3>Виртуалды ұшақ симуляторы</h3><p>Three.js арқылы 3D ұшу ортасын көрсетеді. MediaPipe Pose дене мен қол орналасуын бақылайды: денені қисайту ұшақты бұрады, қолды көтеру биіктікті өзгертеді.</p><div class="chips"><span class="chip">Three.js</span><span class="chip">MediaPipe Pose</span><span class="chip">Camera API</span></div>
- <div class="card-actions"><a class="btn primary" href="projects/simulator/index.html">▶ Жобаны ашу</a><a class="btn secondary" href="algorithms/simulator.html">Алгоритмі ↗</a></div>
-</article></div></section></main>
-<footer class="footer"><span>© 3-Мектеп · Оқушылардың цифрлық жобалары</span><span>HTML · CSS · JavaScript · AI</span></footer></div></body></html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#070c1a">
+  <meta name="description" content="«Жайық Бектуров атындағы № 3 жалпы орта білім беретін мектебі» КММ оқушыларының интерактивті цифрлық жобалары.">
+  <title>"Жайық Бектуров атындағы № 3 жалпы орта білім беретін мектебі" КММ | Жобалар платформасы</title>
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="aurora aurora-one"></div>
+    <div class="aurora aurora-two"></div>
+  </div>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <div class="wrap">
+    <div class="author-banner">
+      <span class="author-name"><span class="author-dot" aria-hidden="true"></span> Жарқбек Төреқұлов</span>
+      <span class="author-meta">Ақкөл · № 3 ЖОББМ · Project Hub</span>
+    </div>
+
+    <header class="topbar">
+      <a class="brand" href="index.html">
+        <img class="brand-emblem" src="assets/emblem.png" alt="" width="403" height="395">
+        <span class="brand-text">
+          <span>"Жайық Бектуров атындағы № 3 ЖОББМ" КММ</span>
+          <small class="brand-sub">Цифрлық жобалар платформасы</small>
+        </span>
+      </a>
+      <nav class="top-nav" aria-label="Негізгі шарлау">
+        <a class="top-link" href="#projects">ЖОБАЛАРҒА ӨТУ ↓</a>
+        <button type="button" class="motion-btn" id="motion-toggle">⏸ Анимацияны тоқтату</button>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div>
+          <span class="eyebrow"><i aria-hidden="true"></i> Мектептің цифрлық жобалар жинағы</span>
+          <h1><span class="gradient">"Жайық Бектуров атындағы № 3 жалпы орта білім беретін мектебі" КММ</span></h1>
+          <p class="hero-sub">Оқушылардың интерактивті жобалар әлемі</p>
+          <p class="lead">Оқушылар жасаған интерактивті жобалар бір платформада. Әр жобаны жеке ашып көріңіз немесе оның жұмыс алгоритмімен танысыңыз.</p>
+          <div class="hero-actions">
+            <a class="btn primary" href="#projects">Жобаларды көру <span aria-hidden="true">→</span></a>
+            <a class="btn secondary" href="README.md">Платформа туралы</a>
+          </div>
+        </div>
+
+        <div class="hero-art">
+          <div class="emblem-stage">
+            <div class="emblem-aura" aria-hidden="true"></div>
+            <div class="emblem-ring ring-outer" aria-hidden="true"></div>
+            <div class="emblem-ring ring-inner" aria-hidden="true"></div>
+            <img
+              class="hero-emblem"
+              src="assets/emblem.png"
+              alt="Жайық Бектуров атындағы № 3 жалпы орта білім беретін мектебі КММ эмблемасы"
+              width="403"
+              height="395"
+              fetchpriority="high"
+            >
+          </div>
+          <div class="emblem-caption">AQKÓL · № 3 МЕКТЕП ЭМБЛЕМАСЫ</div>
+        </div>
+      </section>
+
+      <section class="stats" aria-label="Платформа статистикасы">
+        <div class="stat"><strong>04</strong><span>Дайын жоба</span></div>
+        <div class="stat"><strong>04</strong><span>Жеке алгоритм</span></div>
+        <div class="stat"><strong>01</strong><span>Ортақ платформа</span></div>
+      </section>
+
+      <section id="projects">
+        <div class="section-head">
+          <div>
+            <div class="mini-title">ЖОБАЛАР КАТАЛОГЫ</div>
+            <h2>Барлық жобалар</h2>
+          </div>
+          <p>Жобаны іске қосыңыз немесе алгоритмін оқыңыз.</p>
+        </div>
+
+        <div class="project-grid">
+          <article class="project-card" style="--glow:rgba(117,115,255,.24)">
+            <div class="card-top"><span class="number">PROJECT 01</span><span class="project-icon" aria-hidden="true">🎨</span></div>
+            <h3>Air-Paint 3D</h3>
+            <p>Камера арқылы қол қимылын танып, экрандағы Canvas бетіне жанаспай сурет салуға мүмкіндік береді. Еркін сурет салу және дайын пішінді бастырып салу режимдері бар.</p>
+            <div class="chips"><span class="chip">MediaPipe Hands</span><span class="chip">Canvas API</span><span class="chip">JavaScript</span></div>
+            <div class="card-actions"><a class="btn primary" href="projects/air-paint/index.html">▶ Жобаны ашу</a><a class="btn secondary" href="algorithms/air-paint.html">Алгоритмі ↗</a></div>
+          </article>
+
+          <article class="project-card" style="--glow:rgba(255,70,115,.22)">
+            <div class="card-top"><span class="number">PROJECT 02</span><span class="project-icon" aria-hidden="true">🥊</span></div>
+            <h3>Madiar GAMES — Fighting</h3>
+            <p>MoveNet моделі ойыншылардың дене нүктелерін анықтайды. Қол, аяқ және бас қозғалыстары соққыға, ал арнайы қалыптар қорғаныс пен супер шабуылдарға айналады.</p>
+            <div class="chips"><span class="chip">TensorFlow.js</span><span class="chip">MoveNet Pose</span><span class="chip">Web Camera</span></div>
+            <div class="card-actions"><a class="btn primary" href="projects/fighting/index.html">▶ Жобаны ашу</a><a class="btn secondary" href="algorithms/fighting.html">Алгоритмі ↗</a></div>
+          </article>
+
+          <article class="project-card" style="--glow:rgba(75,205,133,.2)">
+            <div class="card-top"><span class="number">PROJECT 03</span><span class="project-icon" aria-hidden="true">🐍</span></div>
+            <h3>Ақылды жылан</h3>
+            <p>Ойыншы жыланды басқарып, алма жинайды. Белгілі бір алма санынан кейін математикалық және жалпы білім сұрақтары шығады; дұрыс жауап ұпай береді, қате жауап өмірді азайтады.</p>
+            <div class="chips"><span class="chip">HTML Canvas</span><span class="chip">JavaScript</span><span class="chip">Keyboard Events</span></div>
+            <div class="card-actions"><a class="btn primary" href="projects/snake/index.html">▶ Жобаны ашу</a><a class="btn secondary" href="algorithms/snake.html">Алгоритмі ↗</a></div>
+          </article>
+
+          <article class="project-card" style="--glow:rgba(57,167,255,.2)">
+            <div class="card-top"><span class="number">PROJECT 04</span><span class="project-icon" aria-hidden="true">✈️</span></div>
+            <h3>Виртуалды ұшақ симуляторы</h3>
+            <p>Three.js арқылы 3D ұшу ортасын көрсетеді. MediaPipe Pose дене мен қол орналасуын бақылайды: денені қисайту ұшақты бұрады, қолды көтеру биіктікті өзгертеді.</p>
+            <div class="chips"><span class="chip">Three.js</span><span class="chip">MediaPipe Pose</span><span class="chip">Camera API</span></div>
+            <div class="card-actions"><a class="btn primary" href="projects/simulator/index.html">▶ Жобаны ашу</a><a class="btn secondary" href="algorithms/simulator.html">Алгоритмі ↗</a></div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>© "Жайық Бектуров атындағы № 3 жалпы орта білім беретін мектебі" КММ · Жарқбек Төреқұлов</span>
+      <span>HTML · CSS · JavaScript · AI</span>
+    </footer>
+  </div>
+
+  <script src="assets/motion.js" defer></script>
+</body>
+</html>
